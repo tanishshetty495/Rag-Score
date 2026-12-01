@@ -30,6 +30,9 @@ _DEFAULT_MODEL = "all-MiniLM-L6-v2"
 
 class LocalSemanticFaithfulness(Metric):
     name = "local_faithfulness"
+    kind = "local_ml"
+    requires_embeddings = True
+    description = "Local semantic faithfulness — embedding-based approximation of answer groundedness (no API calls)."
     requires_api_key = False
 
     def __init__(

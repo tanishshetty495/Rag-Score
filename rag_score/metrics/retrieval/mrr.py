@@ -15,6 +15,9 @@ from rag_score.metrics.base import Metric
 
 class MRR(Metric):
     name = "mrr"
+    kind = "retrieval"
+    requires_expected_doc_ids = True
+    description = "MRR — reciprocal rank of the first relevant retrieved chunk (0 if none found)."
     requires_api_key = False
 
     async def score(self, test_case: TestCase, result: EvalResult) -> float:

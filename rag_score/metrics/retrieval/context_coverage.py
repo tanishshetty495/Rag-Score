@@ -29,17 +29,28 @@ def _extract_key_facts(text: str) -> set[str]:
 
 
 class ContextCoverage(Metric):
+    name = "context_coverage"
+    kind = "retrieval"
+    requires_ground_truth = True
+    description = "Context coverage — fraction of reference key facts found in retrieved contexts."
+
     def __init__(self) -> None:
-        self.name = "context_coverage"
+        pass
 
     def evaluate(self, case: EvaluationCase) -> MetricResult:
-        reference = case.reference or ""
+        # Get reference - try direct attribute first (Pydantic EvaluationCase),
+        # then fall back to metadata (dataclass EvaluationCase from core.models)
+        reference = getattr(case, "reference", None)
+        if reference is None:
+            reference = case.metadata.get("reference", "")
         if not reference:
             # No reference -> undefined, return 0.0
             score_value = 0.0
 
-        # Get contexts from the case
-        contexts = case.contexts
+        # Get contexts from the case (both types have this as direct attribute)
+        contexts = getattr(case, "contexts", None)
+        if contexts is None:
+            contexts = case.metadata.get("contexts", [])
         if not contexts:
             score_value = 0.0
 

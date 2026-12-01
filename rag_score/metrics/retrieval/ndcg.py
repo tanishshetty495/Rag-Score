@@ -28,6 +28,10 @@ def _dcg(relevances: list[int]) -> float:
 
 class NDCG(Metric):
     name = "ndcg_at_k"
+    kind = "retrieval"
+    requires_expected_doc_ids = True
+    parameters = ("k",)
+    description = "nDCG@k — normalized discounted cumulative gain at k, rewarding relevant results appearing earlier."
     requires_api_key = False
 
     def __init__(self, k: int = 5) -> None:

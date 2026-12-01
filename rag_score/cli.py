@@ -50,23 +50,12 @@ from rag_score.agentic.runner import TrajectoryRunConfig, run_trajectory_evaluat
 from rag_score.agentic.types import load_trajectory_dataset
 from rag_score.cache import JudgeCache
 from rag_score.core.dataset import load_dataset
+from rag_score.core.metric import get_metric, get_metric_metadata, list_metrics_with_metadata
 from rag_score.core.runner import RunConfig, run_evaluation
 from rag_score.core.types import DimRun
 from rag_score.export.sqlite_export import export_to_sqlite
 from rag_score.judges.base import LLMJudge
 from rag_score.metrics.base import Metric
-from rag_score.metrics.generation.answer_relevance import AnswerRelevance
-from rag_score.metrics.generation.context_carry_over import ContextCarryOver
-from rag_score.metrics.generation.context_precision import ContextPrecision
-from rag_score.metrics.generation.faithfulness import Faithfulness
-from rag_score.metrics.generation.local_answer_relevance import (
-    LocalSemanticAnswerRelevance,
-)
-from rag_score.metrics.generation.local_faithfulness import LocalSemanticFaithfulness
-from rag_score.metrics.retrieval.mrr import MRR
-from rag_score.metrics.retrieval.ndcg import NDCG
-from rag_score.metrics.retrieval.precision_at_k import PrecisionAtK
-from rag_score.metrics.retrieval.recall_at_k import RecallAtK
 from rag_score.report.html_report import generate_html_report
 from rag_score.synthesize import load_documents_from_dir, synthesize_test_set
 from rag_score.telemetry import TelemetryConfig
@@ -224,54 +213,55 @@ def _build_judge(judge_config: dict[str, Any] | None) -> LLMJudge | None:
 
 
 # ---------------------------------------------------------------------------
-# Metric name -> instance resolution, e.g. "precision_at_5" -> PrecisionAtK(k=5)
+# Metric name -> instance resolution via registry
 # ---------------------------------------------------------------------------
-
-_K_PREFIXES: dict[str, type[Metric]] = {
-    "precision_at_": PrecisionAtK,
-    "recall_at_": RecallAtK,
-    "ndcg_at_": NDCG,
-}
-
-_JUDGE_METRICS: dict[str, type[Metric]] = {
-    "faithfulness": Faithfulness,
-    "answer_relevance": AnswerRelevance,
-    "context_precision": ContextPrecision,
-    "context_carry_over": ContextCarryOver,
-}
-
-_LOCAL_ML_METRICS: dict[str, type[Metric]] = {
-    "local_faithfulness": LocalSemanticFaithfulness,
-    "local_answer_relevance": LocalSemanticAnswerRelevance,
-}
 
 
 def _build_metric(name: str, judge: LLMJudge | None, encoder_model: str | None = None) -> Metric:
+    """Build a metric instance using the registry.
+
+    For judge-based metrics, the judge is passed as a parameter.
+    For local ML metrics, the encoder_model is passed as a parameter.
+    Parameterized metrics (precision_at_5, etc.) are handled by the registry.
+    """
     name = name.strip().lower()
-    if name == "mrr":
-        return MRR()
-    if name in _JUDGE_METRICS:
-        if judge is None:
-            raise click.ClickException(
-                f"Metric '{name}' requires an LLM judge, but no 'judge' section was "
-                f"found in the config. Add e.g.:\n"
-                f'  judge: {{"provider": "openai", "model": "gpt-4o-mini"}}'
-            )
-        return _JUDGE_METRICS[name](judge=judge)
-    if name in _LOCAL_ML_METRICS:
-        kwargs = {"model_name": encoder_model} if encoder_model else {}
-        return _LOCAL_ML_METRICS[name](**kwargs)
-    for prefix, cls in _K_PREFIXES.items():
-        if name.startswith(prefix):
-            suffix = name[len(prefix) :]
-            if not suffix.isdigit():
-                raise click.ClickException(f"Invalid metric '{name}' - expected e.g. '{prefix}5'")
-            return cls(k=int(suffix))
-    raise click.ClickException(
-        f"Unknown metric '{name}'. Available: precision_at_<k>, recall_at_<k>, mrr, "
-        f"ndcg_at_<k>, faithfulness, answer_relevance, context_precision, "
-        f"local_faithfulness, local_answer_relevance"
-    )
+
+    # Get metadata to check requirements
+    try:
+        meta = get_metric_metadata(name)
+    except KeyError as e:
+        available = list_metrics_with_metadata()
+        available_names = [m.name for m in available]
+        raise click.ClickException(
+            f"Unknown metric '{name}'. Available: {', '.join(sorted(available_names))}"
+        ) from e
+
+    # Check if judge is required but not provided
+    if meta.requires_judge and judge is None:
+        raise click.ClickException(
+            f"Metric '{name}' requires an LLM judge, but no 'judge' section was "
+            f"found in the config. Add e.g.:\n"
+            f'  judge: {{"provider": "openai", "model": "gpt-4o-mini"}}'
+        )
+
+    # Build parameters
+    params: dict[str, Any] = {}
+    if meta.requires_judge:
+        params["judge"] = judge
+    if meta.requires_embeddings and encoder_model:
+        params["model_name"] = encoder_model
+
+    # Get metric from registry (handles parameterized names like precision_at_5)
+    try:
+        return get_metric(name, **params)
+    except TypeError as e:
+        raise click.ClickException(f"Invalid parameters for metric '{name}': {e}") from e
+    except KeyError as e:
+        available = list_metrics_with_metadata()
+        available_names = [m.name for m in available]
+        raise click.ClickException(
+            f"Unknown metric '{name}'. Available: {', '.join(sorted(available_names))}"
+        ) from e
 
 
 # ---------------------------------------------------------------------------
@@ -646,6 +636,119 @@ def run_trajectory(config_path: str) -> None:
         }
         Path(output_path).write_text(json.dumps(payload, indent=2), encoding="utf-8")
         click.echo(f"\nFull results written to {output_path}")
+
+
+@cli.group(name="metrics")
+def metrics_group() -> None:
+    """Commands for listing and inspecting available metrics."""
+
+
+@metrics_group.command(name="list")
+@click.option(
+    "--kind",
+    "-k",
+    type=click.Choice(["retrieval", "generation", "local_ml", "agentic", "custom"]),
+    help="Filter metrics by kind/category.",
+)
+@click.option(
+    "--format",
+    "-f",
+    "output_format",
+    type=click.Choice(["table", "json", "names"]),
+    default="table",
+    show_default=True,
+    help="Output format: table (default), json, or names (one per line).",
+)
+def metrics_list(kind: str | None, output_format: str) -> None:
+    """List all available metrics with their metadata.
+
+    By default outputs a formatted table. Use --format json for machine-readable
+    output or --format names for a simple list of metric names.
+    """
+    # Ensure stdout can handle UTF-8 (e.g., emojis) on Windows consoles
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+
+    metrics = list_metrics_with_metadata()
+
+    # Filter by kind if specified
+    if kind:
+        metrics = [m for m in metrics if m.kind == kind]
+
+    if not metrics:
+        click.echo("No metrics found.")
+        return
+
+    if output_format == "names":
+        for m in metrics:
+            click.echo(m.name)
+        return
+
+    if output_format == "json":
+        import json
+
+        data = [
+            {
+                "name": m.name,
+                "kind": m.kind,
+                "requires_ground_truth": m.requires_ground_truth,
+                "requires_expected_doc_ids": m.requires_expected_doc_ids,
+                "requires_judge": m.requires_judge,
+                "requires_embeddings": m.requires_embeddings,
+                "description": m.description,
+                "aliases": list(m.aliases),
+                "parameters": list(m.parameters),
+            }
+            for m in metrics
+        ]
+        click.echo(json.dumps(data, indent=2))
+        return
+
+    # Default: table format
+    # Calculate column widths
+    name_width = max(len(m.name) for m in metrics) + 2
+    kind_width = max(len(m.kind) for m in metrics) + 2
+    # requirements columns: gt, ed, j, e (abbreviated)
+    req_width = 3
+
+    header = (
+        f"{'Name'.ljust(name_width)}"
+        f"{'Kind'.ljust(kind_width)}"
+        f"{'GT'.ljust(req_width)}"
+        f"{'ED'.ljust(req_width)}"
+        f"{'J'.ljust(req_width)}"
+        f"{'E'.ljust(req_width)}"
+        f"Description"
+    )
+    click.echo(header)
+    click.echo("-" * len(header))
+
+    for m in metrics:
+        gt = "✓" if m.requires_ground_truth else ""
+        ed = "✓" if m.requires_expected_doc_ids else ""
+        j = "✓" if m.requires_judge else ""
+        e = "✓" if m.requires_embeddings else ""
+
+        # Truncate description if too long for terminal
+        desc = m.description
+        max_desc_len = 80
+        if len(desc) > max_desc_len:
+            desc = desc[:max_desc_len - 3] + "..."
+
+        row = (
+            f"{m.name.ljust(name_width)}"
+            f"{m.kind.ljust(kind_width)}"
+            f"{gt.ljust(req_width)}"
+            f"{ed.ljust(req_width)}"
+            f"{j.ljust(req_width)}"
+            f"{e.ljust(req_width)}"
+            f"{desc}"
+        )
+        click.echo(row)
+
+    # Legend
+    click.echo()
+    click.echo("Legend: GT=requires ground truth, ED=requires expected doc IDs, J=requires judge, E=requires embeddings")
 
 
 @cli.command()

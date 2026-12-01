@@ -14,6 +14,8 @@ from rag_score.agentic.types import TrajectoryEvalResult, TrajectoryTestCase
 
 class ToolSelectionPrecision(TrajectoryMetric):
     name = "tool_selection_precision"
+    kind = "agentic"
+    description = "Tool selection precision — of the tools actually called, fraction that were expected."
     requires_api_key = False
 
     async def score(self, test_case: TrajectoryTestCase, result: TrajectoryEvalResult) -> float:
