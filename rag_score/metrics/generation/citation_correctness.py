@@ -8,6 +8,8 @@ checks what fraction of those markers refer to actually retrieved chunks
 
 Pure logic, no dependencies, no network calls — this is
 one of the "offline-first" metrics that works with zero API keys.
+
+Experimental: This metric is experimental and may change in future versions.
 """
 
 from __future__ import annotations

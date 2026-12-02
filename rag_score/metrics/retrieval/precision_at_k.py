@@ -14,6 +14,10 @@ from rag_score.metrics.base import Metric
 
 class PrecisionAtK(Metric):
     name = "precision_at_k"
+    kind = "retrieval"
+    requires_expected_doc_ids = True
+    parameters = ("k",)
+    description = "Precision@k — of the top-k retrieved chunks, fraction that are relevant (doc_id in expected_doc_ids)."
     requires_api_key = False
 
     def __init__(self, k: int = 5) -> None:

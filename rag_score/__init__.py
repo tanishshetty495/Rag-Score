@@ -31,8 +31,12 @@ from rag_score.cache import (
     get_cache_backend,
 )
 
+# New unified evaluation data models (Experimental)
+from rag_score.core.case import EvaluationCase
+
 # Core
 from rag_score.core.dataset import load_dataset
+from rag_score.core.result import EvaluationResult, MetricResult
 from rag_score.core.runner import RunConfig, run_evaluation
 from rag_score.core.types import (
     DimRun,
@@ -58,8 +62,6 @@ from rag_score.judges.openai_judge import OpenAIJudge
 
 # Metrics - Generation
 from rag_score.metrics.generation.answer_relevance import AnswerRelevance
-from rag_score.metrics.generation.citation_completeness import CitationCompleteness
-from rag_score.metrics.generation.citation_correctness import CitationCorrectness
 from rag_score.metrics.generation.context_carry_over import ContextCarryOver
 from rag_score.metrics.generation.context_precision import ContextPrecision
 from rag_score.metrics.generation.faithfulness import Faithfulness
@@ -69,7 +71,6 @@ from rag_score.metrics.generation.local_answer_relevance import (
 from rag_score.metrics.generation.local_faithfulness import (
     LocalSemanticFaithfulness,
 )
-from rag_score.metrics.generation.no_answer_abstention import NoAnswerAbstention
 from rag_score.metrics.retrieval.context_coverage import ContextCoverage
 from rag_score.metrics.retrieval.hit_rate_at_k import HitRateAtK
 
@@ -95,14 +96,14 @@ __all__ = [
     "AnswerRelevance",
     "AnthropicJudge",
     "CacheConfig",
-    "CitationCompleteness",
-    "CitationCorrectness",
     "ContextCarryOver",
     "ContextCoverage",
     "ContextPrecision",
     "DimRun",
     "DimTestCase",
     "EvalResult",
+    "EvaluationCase",
+    "EvaluationResult",
     "Faithfulness",
     "FileCacheBackend",
     "HitRateAtK",
@@ -113,7 +114,7 @@ __all__ = [
     "LocalJudge",
     "LocalSemanticAnswerRelevance",
     "LocalSemanticFaithfulness",
-    "NoAnswerAbstention",
+    "MetricResult",
     "OpenAIJudge",
     "PrecisionAtK",
     "RecallAtK",

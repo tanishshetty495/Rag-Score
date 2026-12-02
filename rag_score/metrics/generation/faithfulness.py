@@ -41,6 +41,9 @@ Judge whether the answer is fully supported by the context above."""
 
 class Faithfulness(Metric):
     name = "faithfulness"
+    kind = "generation"
+    requires_judge = True
+    description = "Faithfulness — whether every claim in the answer is supported by the retrieved context."
     requires_api_key = True
 
     def __init__(self, judge: LLMJudge) -> None:

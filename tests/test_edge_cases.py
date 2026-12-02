@@ -20,6 +20,7 @@ from rag_score.agentic.metrics.tool_call_order import ToolCallOrderCorrectness
 from rag_score.agentic.metrics.tool_selection_precision import ToolSelectionPrecision
 from rag_score.agentic.metrics.tool_selection_recall import ToolSelectionRecall
 from rag_score.agentic.types import ToolCall, TrajectoryEvalResult, TrajectoryTestCase
+from rag_score.core.metric import get_metric
 from rag_score.core.models import EvaluationCase
 from rag_score.core.types import EvalResult, RetrievedChunk, TestCase
 from rag_score.metrics.generation.citation_completeness import CitationCompleteness
@@ -189,36 +190,43 @@ class TestRetrievalEdgeCases:
 
     def test_hit_rate_at_k_edge_cases(self):
         """HitRateAtK handles edge cases (NEW interface: evaluate)."""
-        # No expected docs
-        case = EvaluationCase(
-            id="tc",
-            question="q",
-            contexts=["a"],
-            metadata={"expected_doc_ids": [], "retrieved_doc_ids": ["doc1"]},
-        )
         metric = HitRateAtK(k=5)
-        result = metric.evaluate(case)
-        assert result.score_value == 0.0
+
+        # No expected docs
+        tc = TestCase(question="q", expected_doc_ids=[])
+        result = EvalResult(
+            run_id="run1",
+            test_case_id=tc.test_case_id,
+            retrieved_context=[RetrievedChunk(doc_id="doc1", text="a")],
+            generated_answer="",
+        )
+        case = EvaluationCase.from_test_case_and_eval_result(tc, result)
+        res = metric.evaluate(case)
+        assert res.score_value == 0.0
 
         # Empty retrieval with expected docs
-        case2 = EvaluationCase(
-            id="tc2",
-            question="q",
-            contexts=[],
-            metadata={"expected_doc_ids": ["doc1"], "retrieved_doc_ids": []},
+        tc2 = TestCase(question="q", expected_doc_ids=["doc1"])
+        result2 = EvalResult(
+            run_id="run1",
+            test_case_id=tc2.test_case_id,
+            retrieved_context=[],
+            generated_answer="",
         )
-        result2 = metric.evaluate(case2)
-        assert result2.score_value == 0.0
+        case2 = EvaluationCase.from_test_case_and_eval_result(tc2, result2)
+        res2 = metric.evaluate(case2)
+        assert res2.score_value == 0.0
 
-        # No retrieved doc_ids
-        case3 = EvaluationCase(
-            id="tc3",
-            question="q",
-            contexts=["x"],
-            metadata={"expected_doc_ids": ["doc1"], "retrieved_doc_ids": [None]},
+        # No retrieved doc_ids (chunk has doc_id=None)
+        tc3 = TestCase(question="q", expected_doc_ids=["doc1"])
+        result3 = EvalResult(
+            run_id="run1",
+            test_case_id=tc3.test_case_id,
+            retrieved_context=[RetrievedChunk(doc_id=None, text="x")],
+            generated_answer="",
         )
-        result3 = metric.evaluate(case3)
-        assert result3.score_value == 0.0
+        case3 = EvaluationCase.from_test_case_and_eval_result(tc3, result3)
+        res3 = metric.evaluate(case3)
+        assert res3.score_value == 0.0
 
     def test_context_coverage_edge_cases(self):
         """ContextCoverage handles edge cases (NEW interface: evaluate)."""
@@ -562,6 +570,206 @@ class TestSpecialCharacters:
         metric = PrecisionAtK(k=5)
         score = await metric.score(tc, result)
         assert score == 1.0
+
+
+class TestLegacyNewMetricParity:
+    """Golden tests ensuring legacy and new metric paths produce identical scores."""
+
+    @pytest.mark.asyncio
+    async def test_legacy_new_parity_precision_at_k(self):
+        """PrecisionAtK: legacy score() vs new evaluate() produce same result."""
+        tc = TestCase(
+            question="What is the capital of France?",
+            expected_doc_ids=["doc1", "doc2"],
+        )
+        result = EvalResult(
+            run_id="run1",
+            test_case_id=tc.test_case_id,
+            retrieved_context=[
+                RetrievedChunk(doc_id="doc1", text="Paris is the capital of France."),
+                RetrievedChunk(doc_id="doc3", text="Berlin is the capital of Germany."),
+                RetrievedChunk(doc_id="doc2", text="France is a country in Europe."),
+            ],
+            generated_answer="Paris is the capital of France.",
+        )
+
+        # Legacy path
+        legacy_metric = PrecisionAtK(k=5)
+        legacy_score = await legacy_metric.score(tc, result)
+
+        # New path - use registry's get_metric which wraps legacy metrics in LegacyMetricAdapter
+        case = EvaluationCase.from_test_case_and_eval_result(tc, result)
+        new_metric = get_metric("precision_at_5")  # Uses parametric prefix to get k=5
+        new_result = new_metric.evaluate(case)
+
+        assert legacy_score == pytest.approx(new_result.score_value)
+
+    @pytest.mark.asyncio
+    async def test_legacy_new_parity_recall_at_k(self):
+        """RecallAtK: legacy score() vs new evaluate() produce same result."""
+        tc = TestCase(
+            question="What is the capital of France?",
+            expected_doc_ids=["doc1", "doc2"],
+        )
+        result = EvalResult(
+            run_id="run1",
+            test_case_id=tc.test_case_id,
+            retrieved_context=[
+                RetrievedChunk(doc_id="doc1", text="Paris is the capital of France."),
+                RetrievedChunk(doc_id="doc3", text="Berlin is the capital of Germany."),
+                RetrievedChunk(doc_id="doc2", text="France is a country in Europe."),
+            ],
+            generated_answer="Paris is the capital of France.",
+        )
+
+        # Legacy path
+        legacy_metric = RecallAtK(k=5)
+        legacy_score = await legacy_metric.score(tc, result)
+
+        # New path
+        case = EvaluationCase.from_test_case_and_eval_result(tc, result)
+        new_metric = get_metric("recall_at_5")
+        new_result = new_metric.evaluate(case)
+
+        assert legacy_score == pytest.approx(new_result.score_value)
+
+    @pytest.mark.asyncio
+    async def test_legacy_new_parity_mrr(self):
+        """MRR: legacy score() vs new evaluate() produce same result."""
+        tc = TestCase(
+            question="What is the capital of France?",
+            expected_doc_ids=["doc1", "doc2"],
+        )
+        result = EvalResult(
+            run_id="run1",
+            test_case_id=tc.test_case_id,
+            retrieved_context=[
+                RetrievedChunk(doc_id="doc3", text="Berlin is the capital of Germany."),
+                RetrievedChunk(doc_id="doc1", text="Paris is the capital of France."),
+                RetrievedChunk(doc_id="doc2", text="France is a country in Europe."),
+            ],
+            generated_answer="Paris is the capital of France.",
+        )
+
+        # Legacy path
+        legacy_metric = MRR()
+        legacy_score = await legacy_metric.score(tc, result)
+
+        # New path
+        case = EvaluationCase.from_test_case_and_eval_result(tc, result)
+        new_metric = get_metric("mrr")
+        new_result = new_metric.evaluate(case)
+
+        assert legacy_score == pytest.approx(new_result.score_value)
+
+    @pytest.mark.asyncio
+    async def test_legacy_new_parity_ndcg(self):
+        """NDCG: legacy score() vs new evaluate() produce same result."""
+        tc = TestCase(
+            question="What is the capital of France?",
+            expected_doc_ids=["doc1", "doc2"],
+        )
+        result = EvalResult(
+            run_id="run1",
+            test_case_id=tc.test_case_id,
+            retrieved_context=[
+                RetrievedChunk(doc_id="doc3", text="Berlin is the capital of Germany."),
+                RetrievedChunk(doc_id="doc1", text="Paris is the capital of France."),
+                RetrievedChunk(doc_id="doc2", text="France is a country in Europe."),
+            ],
+            generated_answer="Paris is the capital of France.",
+        )
+
+        # Legacy path
+        legacy_metric = NDCG(k=5)
+        legacy_score = await legacy_metric.score(tc, result)
+
+        # New path
+        case = EvaluationCase.from_test_case_and_eval_result(tc, result)
+        new_metric = get_metric("ndcg_at_5")
+        new_result = new_metric.evaluate(case)
+
+        assert legacy_score == pytest.approx(new_result.score_value)
+
+    @pytest.mark.asyncio
+    async def test_legacy_new_parity_hit_rate_at_k(self):
+        """HitRateAtK: manual metadata workaround vs new conversion produce same result."""
+        tc = TestCase(
+            question="What is the capital of France?",
+            expected_doc_ids=["doc1", "doc2"],
+        )
+        result = EvalResult(
+            run_id="run1",
+            test_case_id=tc.test_case_id,
+            retrieved_context=[
+                RetrievedChunk(doc_id="doc3", text="Berlin is the capital of Germany."),
+                RetrievedChunk(doc_id="doc1", text="Paris is the capital of France."),
+                RetrievedChunk(doc_id="doc2", text="France is a country in Europe."),
+            ],
+            generated_answer="Paris is the capital of France.",
+        )
+
+        # Old workaround: manually create EvaluationCase with metadata
+        case_old = EvaluationCase(
+            id=tc.test_case_id,
+            question=tc.question,
+            contexts=[c.text for c in result.retrieved_context],
+            answer=result.generated_answer,
+            reference=tc.ground_truth_answer,
+            metadata={
+                "expected_doc_ids": list(tc.expected_doc_ids),
+                "retrieved_doc_ids": [c.doc_id for c in result.retrieved_context],
+                "retrieved_scores": [c.score for c in result.retrieved_context],
+            },
+        )
+        metric = HitRateAtK(k=5)
+        old_result = metric.evaluate(case_old)
+
+        # New path: use the conversion method
+        case_new = EvaluationCase.from_test_case_and_eval_result(tc, result)
+        new_result = metric.evaluate(case_new)
+
+        assert old_result.score_value == pytest.approx(new_result.score_value)
+
+    @pytest.mark.asyncio
+    async def test_legacy_new_parity_context_coverage(self):
+        """ContextCoverage: manual metadata workaround vs new conversion produce same result."""
+        tc = TestCase(
+            question="What is the capital of France?",
+            expected_doc_ids=["doc1"],
+            ground_truth_answer="Paris is the capital of France.",
+        )
+        result = EvalResult(
+            run_id="run1",
+            test_case_id=tc.test_case_id,
+            retrieved_context=[
+                RetrievedChunk(doc_id="doc1", text="Paris is the capital of France."),
+                RetrievedChunk(doc_id="doc2", text="France is a country in Europe."),
+            ],
+            generated_answer="Paris is the capital of France.",
+        )
+
+        # Old workaround: manually create EvaluationCase with metadata
+        case_old = EvaluationCase(
+            id=tc.test_case_id,
+            question=tc.question,
+            contexts=[c.text for c in result.retrieved_context],
+            answer=result.generated_answer,
+            reference=tc.ground_truth_answer,
+            metadata={
+                "expected_doc_ids": list(tc.expected_doc_ids),
+                "retrieved_doc_ids": [c.doc_id for c in result.retrieved_context],
+                "retrieved_scores": [c.score for c in result.retrieved_context],
+            },
+        )
+        metric = ContextCoverage()
+        old_result = metric.evaluate(case_old)
+
+        # New path: use the conversion method
+        case_new = EvaluationCase.from_test_case_and_eval_result(tc, result)
+        new_result = metric.evaluate(case_new)
+
+        assert old_result.score_value == pytest.approx(new_result.score_value)
 
 
 if __name__ == "__main__":

@@ -453,6 +453,46 @@ class TestRunTrajectoryCommand:
             assert "summary" in payload
             assert "results" in payload
 
+    def test_project_name_and_max_concurrency_config_options(self):
+        """Test that project_name and max_concurrency config options are accepted."""
+        runner = CliRunner()
+        with runner.isolated_filesystem():
+            _write_demo_agent()
+            with open("config.json", "w") as f:
+                json.dump(
+                    {
+                        "dataset": "trajectory_test_set.json",
+                        "agent": "demo_agent:my_agent",
+                        "metrics": ["tool_selection_recall"],
+                        "project_name": "my_project",
+                        "max_concurrency": 4,
+                    },
+                    f,
+                )
+            result = runner.invoke(cli, ["run-trajectory", "config.json"])
+            assert result.exit_code == 0
+            assert "tool_selection_recall" in result.output
+
+    def test_invalid_agent_path_is_clean_error(self):
+        """Test that an invalid agent import path gives a clean error."""
+        runner = CliRunner()
+        with runner.isolated_filesystem():
+            # Create a minimal dataset file first
+            with open("trajectory_test_set.json", "w") as f:
+                json.dump([{"question": "q?", "expected_tool_sequence": ["search"]}], f)
+            with open("config.json", "w") as f:
+                json.dump(
+                    {
+                        "dataset": "trajectory_test_set.json",
+                        "agent": "nonexistent_module:my_agent",
+                        "metrics": ["tool_selection_recall"],
+                    },
+                    f,
+                )
+            result = runner.invoke(cli, ["run-trajectory", "config.json"])
+            assert result.exit_code != 0
+            assert "Could not import module" in result.output or "No module named" in result.output
+
 
 class TestProgressBar:
     """Regression tests for the progress bar added to both `run` and

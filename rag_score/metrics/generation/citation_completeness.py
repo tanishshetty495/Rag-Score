@@ -7,6 +7,8 @@ position in the retrieved_context list).
 
 Pure logic, no dependencies, no network calls — this is
 one of the "offline-first" metrics that works with zero API keys.
+
+Experimental: This metric is experimental and may change in future versions.
 """
 
 from __future__ import annotations

@@ -81,12 +81,13 @@ def test_public_api_all():
         "run_evaluation",
         "DimRun",
         "DimTestCase",
+        # New unified evaluation data models (Experimental)
+        "EvaluationCase",
+        "EvaluationResult",
+        "MetricResult",
         # Metrics
-        "CitationCompleteness",
-        "CitationCorrectness",
         "ContextCoverage",
         "HitRateAtK",
-        "NoAnswerAbstention",
         "PrecisionAtK",
         "RecallAtK",
         "MRR",

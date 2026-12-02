@@ -45,7 +45,6 @@ class CacheConfig:
 
     type: str = "memory"  # "memory" or "file"
     directory: str | None = None  # Used for file backend
-    max_size: int = 1000  # Maximum number of entries
 
 
 class BaseCacheBackend(ABC):
