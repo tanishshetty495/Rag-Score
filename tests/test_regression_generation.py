@@ -10,25 +10,17 @@ from pathlib import Path
 
 import pytest
 
-<<<<<<< HEAD
-from rag_score.core.types import EvalResult, RetrievedChunk, TestCase
-from rag_score.metrics.generation.answer_relevance import AnswerRelevance
-=======
 from rag_score.core.models import EvaluationCase
 from rag_score.core.types import EvalResult, RetrievedChunk, TestCase
 from rag_score.metrics.generation.answer_relevance import AnswerRelevance
 from rag_score.metrics.generation.citation_completeness import CitationCompleteness
 from rag_score.metrics.generation.citation_correctness import CitationCorrectness
->>>>>>> origin/main
 from rag_score.metrics.generation.context_carry_over import ContextCarryOver
 from rag_score.metrics.generation.context_precision import ContextPrecision
 from rag_score.metrics.generation.faithfulness import Faithfulness
 from rag_score.metrics.generation.local_answer_relevance import LocalSemanticAnswerRelevance
 from rag_score.metrics.generation.local_faithfulness import LocalSemanticFaithfulness
-<<<<<<< HEAD
-=======
 from rag_score.metrics.generation.no_answer_abstention import NoAnswerAbstention
->>>>>>> origin/main
 
 sys.path.insert(0, str(Path(__file__).parent))
 from conftest import FakeJudge
@@ -462,8 +454,6 @@ class TestLocalSemanticAnswerRelevanceRegression:
         assert LocalSemanticAnswerRelevance().requires_api_key is False
 
 
-<<<<<<< HEAD
-=======
 class TestNoAnswerAbstentionRegression:
     """Golden tests for NoAnswerAbstention metric.
 
@@ -715,4 +705,3 @@ class TestCitationCorrectnessRegression:
         case = EvaluationCase(id="tc", question="q", answer="x [1]", contexts=["x"])
         result = metric.evaluate(case)
         assert result.score_value == 1.0
->>>>>>> origin/main
