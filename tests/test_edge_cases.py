@@ -187,6 +187,7 @@ class TestRetrievalEdgeCases:
 
     def test_hit_rate_at_k_edge_cases(self):
         """HitRateAtK handles edge cases (NEW interface: evaluate)."""
+<<<<<<< HEAD
         metric = HitRateAtK(k=5)
 
         # No expected docs
@@ -224,6 +225,38 @@ class TestRetrievalEdgeCases:
         case3 = EvaluationCase.from_test_case_and_eval_result(tc3, result3)
         res3 = metric.evaluate(case3)
         assert res3.score_value == 0.0
+=======
+        # No expected docs
+        case = EvaluationCase(
+            id="tc",
+            question="q",
+            contexts=["a"],
+            metadata={"expected_doc_ids": [], "retrieved_doc_ids": ["doc1"]},
+        )
+        metric = HitRateAtK(k=5)
+        result = metric.evaluate(case)
+        assert result.score_value == 0.0
+
+        # Empty retrieval with expected docs
+        case2 = EvaluationCase(
+            id="tc2",
+            question="q",
+            contexts=[],
+            metadata={"expected_doc_ids": ["doc1"], "retrieved_doc_ids": []},
+        )
+        result2 = metric.evaluate(case2)
+        assert result2.score_value == 0.0
+
+        # No retrieved doc_ids
+        case3 = EvaluationCase(
+            id="tc3",
+            question="q",
+            contexts=["x"],
+            metadata={"expected_doc_ids": ["doc1"], "retrieved_doc_ids": [None]},
+        )
+        result3 = metric.evaluate(case3)
+        assert result3.score_value == 0.0
+>>>>>>> origin/main
 
     def test_context_coverage_edge_cases(self):
         """ContextCoverage handles edge cases (NEW interface: evaluate)."""
@@ -259,6 +292,93 @@ class TestRetrievalEdgeCases:
         assert result3.score_value == 0.0
 
 
+<<<<<<< HEAD
+=======
+class TestGenerationEdgeCases:
+    """Edge case tests for generation metrics (NEW interface: evaluate)."""
+
+    def test_no_answer_abstention_empty_answer(self):
+        """NoAnswerAbstention returns 1 for empty answer in no_answer case."""
+        case = EvaluationCase(
+            id="tc",
+            question="q",
+            answer="",
+            contexts=["context"],
+            metadata={"no_answer": True},
+        )
+        metric = NoAnswerAbstention()
+        result = metric.evaluate(case)
+        assert result.score_value == 1.0
+
+    def test_no_answer_abstention_no_context(self):
+        """NoAnswerAbstention returns 1 when answer contains abstention phrase, regardless of flag.
+
+        Note: Current implementation checks for abstention phrases even without the no_answer flag.
+        """
+        case = EvaluationCase(
+            id="tc",
+            question="q",
+            answer="I don't know",
+            contexts=["context"],
+            metadata={},  # no no_answer flag
+        )
+        metric = NoAnswerAbstention()
+        result = metric.evaluate(case)
+        # Current behavior: returns 1.0 when answer contains abstention phrase
+        assert result.score_value == 1.0
+
+    def test_citation_completeness_no_citations(self):
+        """CitationCompleteness handles no citations."""
+        case = EvaluationCase(
+            id="tc",
+            question="q",
+            answer="Answer without citations",
+            contexts=["context1", "context2"],
+        )
+        metric = CitationCompleteness()
+        result = metric.evaluate(case)
+        assert result.score_value == 0.0
+
+    def test_citation_completeness_empty_answer(self):
+        """CitationCompleteness handles empty answer."""
+        case = EvaluationCase(
+            id="tc",
+            question="q",
+            answer="",
+            contexts=["context1", "context2"],
+        )
+        metric = CitationCompleteness()
+        result = metric.evaluate(case)
+        assert result.score_value == 0.0
+
+    def test_citation_correctness_no_citations(self):
+        """CitationCorrectness handles no citations (vacuously true -> 1.0)."""
+        case = EvaluationCase(
+            id="tc",
+            question="q",
+            answer="Answer without citations",
+            contexts=["context1", "context2"],
+        )
+        metric = CitationCorrectness()
+        result = metric.evaluate(case)
+        assert result.score_value == 1.0
+
+    def test_citation_correctness_empty_answer(self):
+        """CitationCorrectness handles empty answer.
+
+        Note: Current implementation returns 1.0 for empty answer (no citations = vacuously correct).
+        """
+        case = EvaluationCase(
+            id="tc",
+            question="q",
+            answer="",
+            contexts=["context1", "context2"],
+        )
+        metric = CitationCorrectness()
+        result = metric.evaluate(case)
+        # Current behavior: empty answer has no citations -> vacuously correct = 1.0
+        assert result.score_value == 1.0
+>>>>>>> origin/main
 
 
 class TestUnicodeAndLongTextEdgeCases:
@@ -485,6 +605,7 @@ class TestSpecialCharacters:
         assert score == 1.0
 
 
+<<<<<<< HEAD
 class TestLegacyNewMetricParity:
     """Golden tests ensuring legacy and new metric paths produce identical scores."""
 
@@ -685,5 +806,7 @@ class TestLegacyNewMetricParity:
         assert old_result.score_value == pytest.approx(new_result.score_value)
 
 
+=======
+>>>>>>> origin/main
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

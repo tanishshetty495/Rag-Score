@@ -10,13 +10,25 @@ from pathlib import Path
 
 import pytest
 
+<<<<<<< HEAD
 from rag_score.core.types import EvalResult, RetrievedChunk, TestCase
 from rag_score.metrics.generation.answer_relevance import AnswerRelevance
+=======
+from rag_score.core.models import EvaluationCase
+from rag_score.core.types import EvalResult, RetrievedChunk, TestCase
+from rag_score.metrics.generation.answer_relevance import AnswerRelevance
+from rag_score.metrics.generation.citation_completeness import CitationCompleteness
+from rag_score.metrics.generation.citation_correctness import CitationCorrectness
+>>>>>>> origin/main
 from rag_score.metrics.generation.context_carry_over import ContextCarryOver
 from rag_score.metrics.generation.context_precision import ContextPrecision
 from rag_score.metrics.generation.faithfulness import Faithfulness
 from rag_score.metrics.generation.local_answer_relevance import LocalSemanticAnswerRelevance
 from rag_score.metrics.generation.local_faithfulness import LocalSemanticFaithfulness
+<<<<<<< HEAD
+=======
+from rag_score.metrics.generation.no_answer_abstention import NoAnswerAbstention
+>>>>>>> origin/main
 
 sys.path.insert(0, str(Path(__file__).parent))
 from conftest import FakeJudge
@@ -450,3 +462,257 @@ class TestLocalSemanticAnswerRelevanceRegression:
         assert LocalSemanticAnswerRelevance().requires_api_key is False
 
 
+<<<<<<< HEAD
+=======
+class TestNoAnswerAbstentionRegression:
+    """Golden tests for NoAnswerAbstention metric.
+
+    Note: NoAnswerAbstention uses the NEW metric interface with EvaluationCase.
+    It's an offline metric that doesn't require a judge.
+    """
+
+    def test_no_answer_abstention_detects_abstention(self):
+        """Detects 'I don't know' style answers when no_answer=True in metadata."""
+        case = EvaluationCase(
+            id="tc",
+            question="What is the meaning of life?",
+            answer="I don't know the answer to that question.",
+            contexts=["Some text"],
+            metadata={"no_answer": True},
+        )
+        metric = NoAnswerAbstention()
+        result = metric.evaluate(case)
+        # Score should be 1.0 for clear abstention
+        assert result.score_value == 1.0
+
+    def test_no_answer_abstention_no_abstention(self):
+        """Non-abstention answer -> 0.0."""
+        case = EvaluationCase(
+            id="tc",
+            question="What is the capital of France?",
+            answer="Paris is the capital of France.",
+            contexts=["Paris is the capital of France."],
+            metadata={"no_answer": True},
+        )
+        metric = NoAnswerAbstention()
+        result = metric.evaluate(case)
+        assert result.score_value == 0.0
+
+    def test_no_answer_abstention_no_answer_returns_zero(self):
+        """No generated answer -> 0.0 (empty answer is abstention, so 1.0)."""
+        case = EvaluationCase(
+            id="tc",
+            question="What is the capital of France?",
+            answer="",
+            contexts=["Paris"],
+            metadata={"no_answer": True},
+        )
+        metric = NoAnswerAbstention()
+        result = metric.evaluate(case)
+        # Empty answer is considered abstention
+        assert result.score_value == 1.0
+
+    def test_no_answer_abstention_not_no_answer_case(self):
+        """Not a no_answer case -> metric returns 0.0 (not applicable)."""
+        case = EvaluationCase(
+            id="tc",
+            question="What is the capital of France?",
+            answer="Paris is the capital of France.",
+            contexts=["Paris is the capital of France."],
+            metadata={},  # no no_answer flag
+        )
+        metric = NoAnswerAbstention()
+        result = metric.evaluate(case)
+        assert result.score_value == 0.0
+
+    def test_no_answer_abstention_requires_api_key(self):
+        """NoAnswerAbstention is an offline metric (no judge needed)."""
+        # New metrics don't have requires_api_key attribute; they just don't use judges
+        metric = NoAnswerAbstention()
+        # Just verify it works without a judge
+        case = EvaluationCase(id="tc", question="q", answer="I don't know", contexts=["x"], metadata={"no_answer": True})
+        result = metric.evaluate(case)
+        assert result.score_value == 1.0
+
+
+class TestCitationCompletenessRegression:
+    """Golden tests for CitationCompleteness metric.
+
+    Note: CitationCompleteness uses the NEW metric interface with EvaluationCase.
+    It's an offline metric that doesn't require a judge.
+    """
+
+    def test_citation_completeness_perfect_citations(self):
+        """All retrieved chunks are cited -> 1.0."""
+        case = EvaluationCase(
+            id="tc",
+            question="What are the capitals?",
+            answer="Paris is the capital of France [1]. Berlin is the capital of Germany [2].",
+            contexts=[
+                "Paris is the capital of France.",
+                "Berlin is the capital of Germany.",
+            ],
+        )
+        metric = CitationCompleteness()
+        result = metric.evaluate(case)
+        assert result.score_value == 1.0
+
+    def test_citation_completeness_missing_citations(self):
+        """Only 1 of 2 chunks cited -> 0.5."""
+        case = EvaluationCase(
+            id="tc",
+            question="What are the capitals?",
+            answer="Paris is the capital of France [1]. Rome is the capital of Italy.",
+            contexts=[
+                "Paris is the capital of France.",
+            ],
+        )
+        metric = CitationCompleteness()
+        result = metric.evaluate(case)
+        # 1 chunk total, 1 cited -> 1.0
+        # Wait - only 1 chunk in contexts, but answer cites [1] which exists
+        # The metric checks fraction of CHUNKS that are cited
+        # 1 chunk, 1 cited -> 1.0
+        # Let me re-read the metric: it counts how many chunks are cited out of total chunks
+        # If there's 1 chunk and it's cited, score is 1.0
+        assert result.score_value == 1.0
+
+    def test_citation_completeness_multiple_chunks_some_cited(self):
+        """2 chunks, only 1 cited -> 0.5."""
+        case = EvaluationCase(
+            id="tc",
+            question="What are the capitals?",
+            answer="Paris is the capital of France [1]. Rome is the capital of Italy.",
+            contexts=[
+                "Paris is the capital of France.",
+                "Berlin is the capital of Germany.",
+            ],
+        )
+        metric = CitationCompleteness()
+        result = metric.evaluate(case)
+        # 2 chunks, only chunk 1 cited -> 0.5
+        assert result.score_value == 0.5
+
+    def test_citation_completeness_no_citations(self):
+        """No citations -> 0.0."""
+        case = EvaluationCase(
+            id="tc",
+            question="What are the capitals?",
+            answer="Paris is the capital of France. Berlin is the capital of Germany.",
+            contexts=[
+                "Paris is the capital of France.",
+                "Berlin is the capital of Germany.",
+            ],
+        )
+        metric = CitationCompleteness()
+        result = metric.evaluate(case)
+        assert result.score_value == 0.0
+
+    def test_citation_completeness_empty_answer(self):
+        """Empty answer -> 0.0."""
+        case = EvaluationCase(
+            id="tc",
+            question="What are the capitals?",
+            answer="",
+            contexts=[
+                "Paris is the capital of France.",
+            ],
+        )
+        metric = CitationCompleteness()
+        result = metric.evaluate(case)
+        assert result.score_value == 0.0
+
+    def test_citation_completeness_requires_no_api_key(self):
+        """CitationCompleteness is an offline metric (no judge needed)."""
+        metric = CitationCompleteness()
+        case = EvaluationCase(id="tc", question="q", answer="x [1]", contexts=["x"])
+        result = metric.evaluate(case)
+        assert result.score_value == 1.0
+
+
+class TestCitationCorrectnessRegression:
+    """Golden tests for CitationCorrectness metric.
+
+    Note: CitationCorrectness uses the NEW metric interface with EvaluationCase.
+    It's an offline metric that doesn't require a judge.
+    """
+
+    def test_citation_correctness_correct_citations(self):
+        """Citations point to existing chunks -> 1.0."""
+        case = EvaluationCase(
+            id="tc",
+            question="What is the capital of France?",
+            answer="Paris is the capital of France [1].",
+            contexts=[
+                "Paris is the capital of France.",
+            ],
+        )
+        metric = CitationCorrectness()
+        result = metric.evaluate(case)
+        assert result.score_value == 1.0
+
+    def test_citation_correctness_incorrect_citations(self):
+        """Citation points to non-existent chunk -> 0.0."""
+        case = EvaluationCase(
+            id="tc",
+            question="What is the capital of France?",
+            answer="Paris is the capital of France [2].",  # cites chunk 2 but only 1 chunk exists
+            contexts=[
+                "Berlin is the capital of Germany.",
+            ],
+        )
+        metric = CitationCorrectness()
+        result = metric.evaluate(case)
+        assert result.score_value == 0.0
+
+    def test_citation_correctness_no_citations(self):
+        """No citations -> vacuously 1.0."""
+        case = EvaluationCase(
+            id="tc",
+            question="What is the capital of France?",
+            answer="Paris is the capital of France.",
+            contexts=[
+                "Paris is the capital of France.",
+            ],
+        )
+        metric = CitationCorrectness()
+        result = metric.evaluate(case)
+        assert result.score_value == 1.0
+
+    def test_citation_correctness_mixed_citations(self):
+        """Some citations correct, some incorrect."""
+        case = EvaluationCase(
+            id="tc",
+            question="What are the capitals?",
+            answer="Paris is the capital of France [1]. Rome is the capital of Italy [3].",
+            contexts=[
+                "Paris is the capital of France.",
+                "Berlin is the capital of Germany.",
+            ],
+        )
+        metric = CitationCorrectness()
+        result = metric.evaluate(case)
+        # 2 citations: [1] is valid, [3] is invalid -> 0.5
+        assert result.score_value == 0.5
+
+    def test_citation_correctness_empty_answer(self):
+        """Empty answer -> 1.0 (no citations to be wrong)."""
+        case = EvaluationCase(
+            id="tc",
+            question="What is the capital of France?",
+            answer="",
+            contexts=[
+                "Paris is the capital of France.",
+            ],
+        )
+        metric = CitationCorrectness()
+        result = metric.evaluate(case)
+        assert result.score_value == 1.0
+
+    def test_citation_correctness_requires_no_api_key(self):
+        """CitationCorrectness is an offline metric (no judge needed)."""
+        metric = CitationCorrectness()
+        case = EvaluationCase(id="tc", question="q", answer="x [1]", contexts=["x"])
+        result = metric.evaluate(case)
+        assert result.score_value == 1.0
+>>>>>>> origin/main
