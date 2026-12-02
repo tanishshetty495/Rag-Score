@@ -23,6 +23,9 @@ from rag_score.agentic.types import ToolCall, TrajectoryEvalResult, TrajectoryTe
 from rag_score.core.metric import get_metric
 from rag_score.core.models import EvaluationCase
 from rag_score.core.types import EvalResult, RetrievedChunk, TestCase
+from rag_score.metrics.generation.citation_completeness import CitationCompleteness
+from rag_score.metrics.generation.citation_correctness import CitationCorrectness
+from rag_score.metrics.generation.no_answer_abstention import NoAnswerAbstention
 from rag_score.metrics.retrieval.context_coverage import ContextCoverage
 from rag_score.metrics.retrieval.hit_rate_at_k import HitRateAtK
 from rag_score.metrics.retrieval.mrr import MRR
