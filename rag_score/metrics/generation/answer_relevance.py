@@ -1,5 +1,4 @@
-"""
-Answer Relevance - does the generated answer actually address the
+"""Answer Relevance - does the generated answer actually address the
 question asked, regardless of whether it's grounded in context?
 
 Complements Faithfulness: an answer can be perfectly faithful to the

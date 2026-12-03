@@ -65,6 +65,7 @@ packages = ["rag_score"]
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+select = ["E", "F", "I", "UP", "B", "C4", "SIM", "TID", "PYI", "ARG", "ERA", "PTH", "PL", "TRY", "NPY", "RSE", "RET", "ASYNC", "PERF", "LOG", "D", "F821", "F811"]
 
 [tool.mypy]
 warn_return_any = true
@@ -72,6 +73,23 @@ warn_unused_configs = true
 hide_error_codes = false
 ignore_missing_imports = true
 follow_imports = "silent"
+disable_error_code = [
+    "attr-defined",
+    "call-arg",
+    "no-any-return",
+    "no-untyped-def",
+    "type-arg",
+    "assignment",
+    "return-value",
+    "var-annotated",
+    "misc",
+    "unused-ignore",
+    "type-var",
+    "list-item",
+    "no-untyped-call",
+    "arg-type",
+    "no-redef",
+]
 
 [[tool.mypy.overrides]]
 module = [

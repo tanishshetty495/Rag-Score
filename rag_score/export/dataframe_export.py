@@ -1,5 +1,4 @@
-"""
-Pandas DataFrame export - for Jupyter users who want to `df.describe()`
+"""Pandas DataFrame export - for Jupyter users who want to `df.describe()`
 or plot results without touching SQLite at all.
 
 pandas is an optional extra (pip install rag-score[bi]); this module
@@ -27,7 +26,8 @@ def _require_pandas():
 def results_to_dataframe(report: RunReport):
     """One row per (test_case, evaluation) with raw I/O, latency, and
     telemetry (tokens/cost, when tracked) - the fact_evaluations table,
-    as a DataFrame."""
+    as a DataFrame.
+    """
     pd = _require_pandas()
     rows = [r.model_dump(mode="json") for r in report.results]
     df = pd.DataFrame(rows)
@@ -47,7 +47,8 @@ def results_to_dataframe(report: RunReport):
 
 def scores_to_dataframe(report: RunReport):
     """One row per (evaluation, metric) - the fact_metric_scores table,
-    as a DataFrame. Long/tidy format, easy to pivot or groupby."""
+    as a DataFrame. Long/tidy format, easy to pivot or groupby.
+    """
     pd = _require_pandas()
     rows = [s.model_dump(mode="json") for s in report.scores]
     return pd.DataFrame(rows)
@@ -56,7 +57,8 @@ def scores_to_dataframe(report: RunReport):
 def scores_to_wide_dataframe(report: RunReport):
     """One row per evaluation, one column per metric - the pivoted view
     people usually want for a quick df.describe() or a scatter plot of
-    two metrics against each other."""
+    two metrics against each other.
+    """
     # Calling for the side effect of raising early if pandas isn't
     # installed - scores_to_dataframe() below does its own import, but
     # failing fast here gives a clearer stack trace than deep inside it.
@@ -72,7 +74,8 @@ def scores_to_wide_dataframe(report: RunReport):
 def full_report_dataframe(report: RunReport, test_cases: list[TestCase]):
     """Everything joined into one wide table: question, answer, latency,
     and every metric score side by side - the "just show me one table"
-    view for quick exploration in a notebook."""
+    view for quick exploration in a notebook.
+    """
     pd = _require_pandas()
 
     results_df = results_to_dataframe(report)

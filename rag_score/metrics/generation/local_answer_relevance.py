@@ -1,5 +1,4 @@
-"""
-Local semantic answer relevance - embedding-based approximation of
+"""Local semantic answer relevance - embedding-based approximation of
 "does the answer address the question", with zero API calls.
 
 Same trade-off as LocalSemanticFaithfulness: this catches "the answer

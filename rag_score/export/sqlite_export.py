@@ -1,5 +1,4 @@
-"""
-SQLite star-schema export.
+"""SQLite star-schema export.
 
 Pure stdlib sqlite3 - no ORM, no pandas dependency required for this
 module itself (dataframe_export.py is the pandas-dependent sibling).

@@ -1,5 +1,4 @@
-"""
-Retrieval metrics for RAG evaluation.
+"""Retrieval metrics for RAG evaluation.
 """
 
 from __future__ import annotations

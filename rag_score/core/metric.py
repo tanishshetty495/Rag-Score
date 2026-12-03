@@ -1,5 +1,4 @@
-"""
-Metric base class and registry for the plugin-style metric system.
+"""Metric base class and registry for the plugin-style metric system.
 
 This module provides:
 - Metric: Base class for all metrics (new unified interface)
@@ -19,7 +18,8 @@ from dataclasses import dataclass, field
 from importlib.metadata import entry_points
 from typing import Any, TypeVar
 
-from .models import EvaluationCase, MetricResult
+from .case import EvaluationCase
+from .result import MetricResult
 
 logger = logging.getLogger(__name__)
 
@@ -60,8 +60,7 @@ class MetricMetadata:
 
 
 class Metric:
-    """
-    Base class for all metrics in the new system.
+    """Base class for all metrics in the new system.
 
     Subclasses set `name` and implement `evaluate(case) -> MetricResult`.
 
@@ -95,8 +94,7 @@ class Metric:
     """Human-readable description of what the metric measures."""
 
     def evaluate(self, case: EvaluationCase) -> MetricResult:
-        """
-        Evaluate the metric on the given case and return a MetricResult.
+        """Evaluate the metric on the given case and return a MetricResult.
 
         This method must be implemented by subclasses.
         """
@@ -111,8 +109,7 @@ class Metric:
 # ---------------------------------------------------------------------------
 
 class MetricRegistry:
-    """
-    Thread-safe registry for metrics with support for:
+    """Thread-safe registry for metrics with support for:
     - Parameterized metrics (factories with parameters)
     - Aliases
     - Entry-point plugin discovery
@@ -143,8 +140,7 @@ class MetricRegistry:
         description: str = "",
         parameters: tuple[str, ...] = (),
     ) -> None:
-        """
-        Register a metric class or factory.
+        """Register a metric class or factory.
 
         Args:
             name: Canonical metric name (e.g., 'precision_at_k', 'faithfulness')
@@ -158,6 +154,7 @@ class MetricRegistry:
             requires_embeddings: Needs an embedding model
             description: Human-readable description
             parameters: Constructor parameter names for parameterized metrics
+
         """
         with self._lock:
             canonical = name.lower().strip()
@@ -228,8 +225,7 @@ class MetricRegistry:
         aliases: tuple[str, ...] = (),
         overwrite: bool = False,
     ) -> type[Metric]:
-        """
-        Decorator-style registration for a Metric class.
+        """Decorator-style registration for a Metric class.
 
         Usage:
             @registry.register_class
@@ -270,8 +266,7 @@ class MetricRegistry:
         parameters: tuple[str, ...] = (),
         overwrite: bool = False,
     ) -> None:
-        """
-        Register metric metadata without a factory (for informational/listing purposes).
+        """Register metric metadata without a factory (for informational/listing purposes).
 
         Use this for metrics that don't conform to the new Metric interface
         (e.g., trajectory metrics with different input types) but should still
@@ -288,6 +283,7 @@ class MetricRegistry:
             aliases: Alternative names
             parameters: Constructor parameter names
             overwrite: If False, raise on duplicate name
+
         """
         with self._lock:
             canonical = name.lower().strip()
@@ -321,8 +317,7 @@ class MetricRegistry:
             logger.debug("Registered metadata-only metric: %s", canonical)
 
     def get(self, name: str, **params: Any) -> Metric:
-        """
-        Get a metric instance by name, with optional parameters.
+        """Get a metric instance by name, with optional parameters.
 
         Args:
             name: Metric name or alias (e.g., 'precision_at_5', 'faithfulness')
@@ -335,6 +330,7 @@ class MetricRegistry:
         Raises:
             KeyError: If metric not found (with suggestion for similar names)
             TypeError: If invalid parameters provided
+
         """
         with self._lock:
             canonical = self._resolve_name(name)
@@ -410,12 +406,12 @@ class MetricRegistry:
             return [m for m in self._metadata.values() if m.kind == kind]
 
     def register_parametric_prefix(self, prefix: str, base_name: str) -> None:
-        """
-        Register a parameterized metric prefix.
+        """Register a parameterized metric prefix.
 
         Args:
             prefix: The prefix to match (e.g., 'precision_at_')
             base_name: The canonical metric name to delegate to (e.g., 'precision_at_k')
+
         """
         with self._lock:
             prefix_lower = prefix.lower().strip()
@@ -501,8 +497,7 @@ def register_metric(
     aliases: tuple[str, ...] = (),
     overwrite: bool = False,
 ) -> type[MetricT]:
-    """
-    Decorator to register a metric class.
+    """Decorator to register a metric class.
 
     Accepts both new Metric subclasses and legacy metric subclasses.
 
@@ -561,8 +556,7 @@ def register_metric(
             self.name = getattr(self._legacy_metric, "name", legacy_name)
 
         def evaluate(self, case: EvaluationCase) -> MetricResult:
-            """
-            Convert EvaluationCase to TestCase and EvalResult, then call the legacy metric.
+            """Convert EvaluationCase to TestCase and EvalResult, then call the legacy metric.
             """
             from rag_score.core.types import EvalResult, RetrievedChunk
 
@@ -625,16 +619,14 @@ def register_metric(
                         score = future.result()
                 except RuntimeError:
                     # No running loop - safe to use asyncio.run
-                    score = asyncio.run(self._legacy_metric.score(test_case, eval_result))  # type: ignore[no-any-return]
+                    score = asyncio.run(self._legacy_metric.score(test_case, eval_result))
             except AttributeError:
                 # If the legacy metric doesn't have an async score method, try the sync one
-                score = self._legacy_metric.score(test_case, eval_result)  # type: ignore[no-any-return]
+                score = self._legacy_metric.score(test_case, eval_result)
 
             return MetricResult(
-                score_id="",
-                evaluation_id="",
                 metric_name=self.name,
-                score_value=score,
+                score=score,
                 judge_reasoning=None,
             )
 
@@ -653,8 +645,7 @@ def register_metric(
 
 
 def get_metric(name: str, **params: Any) -> Metric:
-    """
-    Get a metric instance by name from the registry.
+    """Get a metric instance by name from the registry.
 
     Args:
         name: Metric name or alias (e.g., 'precision_at_5', 'faithfulness')
@@ -662,6 +653,7 @@ def get_metric(name: str, **params: Any) -> Metric:
 
     Returns:
         Metric instance ready to use
+
     """
     return _registry.get(name, **params)
 
@@ -704,8 +696,7 @@ def register_metric_metadata_only(
     parameters: tuple[str, ...] = (),
     overwrite: bool = False,
 ) -> None:
-    """
-    Register metric metadata without a factory (for informational/listing purposes).
+    """Register metric metadata without a factory (for informational/listing purposes).
 
     Use this for metrics that don't conform to the new Metric interface
     (e.g., trajectory metrics with different input types) but should still

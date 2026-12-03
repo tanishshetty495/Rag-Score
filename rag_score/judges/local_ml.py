@@ -1,5 +1,4 @@
-"""
-Local ML embedding infrastructure - shared by the local semantic
+"""Local ML embedding infrastructure - shared by the local semantic
 metrics (faithfulness, answer relevance).
 
 This is deliberately NOT an LLMJudge subclass. LLMJudge's contract is
@@ -30,7 +29,8 @@ class EmbeddingEncoder(Protocol):
     signature closely enough that a real SentenceTransformer instance
     satisfies this protocol with no wrapping required. Also makes it
     trivial to inject a fake encoder in tests with zero network access
-    or model download."""
+    or model download.
+    """
 
     def encode(self, texts: list[str]) -> list[list[float]]: ...
 
@@ -46,7 +46,8 @@ def load_embedding_model(model_name: str) -> EmbeddingEncoder:
     """Load (or return the cached) sentence-transformers model by name.
     Raises a clear ImportError if the optional dependency isn't
     installed, matching the pattern every other optional integration
-    in this package follows."""
+    in this package follows.
+    """
     if model_name in _MODEL_CACHE:
         return _MODEL_CACHE[model_name]
 
@@ -69,7 +70,8 @@ def cosine_similarity(a: list[float], b: list[float]) -> float:
     faithfulness/relevance comparisons and isn't meaningful as a
     "how good is this" score below zero, so it's floored rather than
     passed through as a negative number that would look like a bug
-    everywhere else in this package's 0-1 score convention."""
+    everywhere else in this package's 0-1 score convention.
+    """
     dot = sum(x * y for x, y in zip(a, b))
     norm_a = math.sqrt(sum(x * x for x in a))
     norm_b = math.sqrt(sum(x * x for x in b))
@@ -84,5 +86,6 @@ async def encode_async(encoder: EmbeddingEncoder, texts: list[str]) -> list[list
     it doesn't stall the event loop - the runner fans out many
     test cases concurrently via asyncio.gather, and a synchronous
     encode() call would serialize all of them behind the GIL/blocking
-    I/O instead of actually overlapping."""
+    I/O instead of actually overlapping.
+    """
     return await asyncio.to_thread(encoder.encode, texts)

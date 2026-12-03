@@ -1,5 +1,4 @@
-"""
-Tool Selection Precision - of the tools the agent actually called,
+"""Tool Selection Precision - of the tools the agent actually called,
 what fraction were expected? Complements Recall: recall asks "did we
 get the right tools", precision asks "how much wasted/wrong tool use
 was there" - an agent that calls every available tool "just in case"

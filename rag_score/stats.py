@@ -1,5 +1,4 @@
-"""
-Statistical significance testing for regression detection.
+"""Statistical significance testing for regression detection.
 
 This module provides functions to determine if a difference between two
 samples is statistically significant, accounting for judge variance and
@@ -24,8 +23,7 @@ def welch_t_test(
     baseline_scores: list[float],
     current_scores: list[float],
 ) -> tuple[float, float, float, float, str]:
-    """
-    Perform Welch's t-test (unequal variance t-test) on two samples.
+    """Perform Welch's t-test (unequal variance t-test) on two samples.
 
     Args:
         baseline_scores: List of scores from the baseline run
@@ -37,6 +35,7 @@ def welch_t_test(
 
     Raises:
         ValueError: If samples are too small or invalid
+
     """
     if not SCIPY_AVAILABLE:
         raise ImportError("scipy is not available. Install with: pip install rag-score[stats]")
@@ -66,8 +65,7 @@ def bootstrap_confidence_interval(
     n_iterations: int = 1000,
     confidence_level: float = 0.95,
 ) -> tuple[float, float, float, tuple[float, float], str]:
-    """
-    Calculate confidence interval for the difference using bootstrap resampling.
+    """Calculate confidence interval for the difference using bootstrap resampling.
 
     Args:
         baseline_scores: List of scores from the baseline run
@@ -78,6 +76,7 @@ def bootstrap_confidence_interval(
     Returns:
         Tuple of (baseline_mean, current_mean, delta, (ci_lower, ci_upper), method_used)
         where method_used is "bootstrap"
+
     """
     if len(baseline_scores) == 0:
         raise ValueError("Baseline sample cannot be empty")
@@ -123,8 +122,7 @@ def test_significance(
     alpha: float = 0.05,
     n_bootstrap: int = 1000,
 ) -> dict:
-    """
-    Test if the difference between two samples is statistically significant.
+    """Test if the difference between two samples is statistically significant.
 
     This function tries to use Welch's t-test (via scipy) if available and requested,
     falling back to bootstrap confidence interval if scipy is not available or
@@ -152,6 +150,7 @@ def test_significance(
         - Empty samples: returns None for means, delta=0, significant=False
         - Single sample: cannot compute significance, returns significant=False
         - Zero variance: handled appropriately by the statistical tests
+
     """
     # Handle degenerate cases
     if len(baseline_scores) == 0 and len(current_scores) == 0:
@@ -253,8 +252,7 @@ def test_significance(
 
 
 def extract_metric_scores(results_data: dict, metric_name: str) -> list[float]:
-    """
-    Extract all scores for a given metric from results data.
+    """Extract all scores for a given metric from results data.
 
     Args:
         results_data: The loaded JSON results data from a results file
@@ -262,6 +260,7 @@ def extract_metric_scores(results_data: dict, metric_name: str) -> list[float]:
 
     Returns:
         List of score values for the specified metric
+
     """
     scores = []
     if "scores" in results_data and isinstance(results_data["scores"], list):

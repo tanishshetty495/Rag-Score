@@ -1,5 +1,4 @@
-"""
-MRR (Mean Reciprocal Rank) for a single query is just the Reciprocal
+"""MRR (Mean Reciprocal Rank) for a single query is just the Reciprocal
 Rank of the first relevant hit: 1/rank if found, else 0. The runner's
 report averages these across the dataset to get the actual "mean".
 Named RReciprocalRank internally to be accurate at the single-result

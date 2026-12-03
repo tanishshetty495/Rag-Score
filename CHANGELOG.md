@@ -19,6 +19,19 @@ All notable changes to this project are documented here.
   - Expanded CI/CD integration guide with quality gates subsection covering statistical significance
   - Updated CHANGELOG.md
 
+### Experimental (v0.12.0)
+- **Unified evaluation data models** (`EvaluationCase`, `EvaluationResult`, `MetricResult` in `rag_score.core`) — new Pydantic v2 models for evaluation inputs/outputs. These replace the legacy `TestCase`/`EvalResult`/`MetricScore` types in the new code paths and provide forward-compatible schema evolution, alias support, and round-trip safety.
+- **Metric registry** (`rag_score.core.metric.MetricRegistry`, `register_metric`, `get_metric`, `list_metrics_with_metadata`) — plugin-style registry with parameterized factories, aliases, entry-point discovery, and metadata for CLI/help. The legacy metric interface still works via `LegacyMetricAdapter`.
+- **Restored generation metrics** (were in v0.6.0-dev):
+  - `citation_correctness` — fraction of citation markers in the answer that correspond to actual retrieved chunks
+  - `citation_completeness` — fraction of retrieved chunks that are cited in the answer
+  - `no_answer_abstention` — checks if the model correctly abstains when the answer cannot be derived from context
+- **Retrieval metrics** (new in v0.12):
+  - `hit_rate_at_k` — fraction of test cases where at least one of the top-k retrieved chunks is relevant
+  - `context_coverage` — fraction of reference key facts found in retrieved contexts
+- **Agentic metrics** (metadata-only registration):
+  - `tool_selection_recall`, `tool_selection_precision`, `tool_call_order_correctness` — registered via `register_metric_metadata_only` since they implement the `TrajectoryMetric` interface (different from the base `Metric` interface).
+
 ### Updated
 - Bumped version to 0.12.0.
 

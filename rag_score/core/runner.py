@@ -1,5 +1,4 @@
-"""
-The evaluation runner.
+"""The evaluation runner.
 
 Fans out across a whole dataset concurrently (bounded by a semaphore so
 a rate-limited API or a local machine doesn't get hammered), runs the

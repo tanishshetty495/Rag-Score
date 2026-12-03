@@ -1,5 +1,4 @@
-"""
-Citation correctness — fraction of citation markers in the answer that
+"""Citation correctness — fraction of citation markers in the answer that
 correspond to actual retrieved chunks.
 
 When answers contain citation markers like [1], [2], etc., this metric
@@ -16,8 +15,9 @@ from __future__ import annotations
 
 import re
 
+from rag_score.core.case import EvaluationCase
 from rag_score.core.metric import Metric
-from rag_score.core.models import EvaluationCase, MetricResult
+from rag_score.core.result import MetricResult
 
 
 class CitationCorrectness(Metric):
@@ -68,9 +68,7 @@ class CitationCorrectness(Metric):
 
         # Return a MetricResult
         return MetricResult(
-            score_id="",  # We don't have an ID from the legacy metric
-            evaluation_id="",  # We don't store this
             metric_name=self.name,
-            score_value=score_value,
+            score=score_value,
             judge_reasoning=None,  # These metrics don't provide reasoning by default
         )

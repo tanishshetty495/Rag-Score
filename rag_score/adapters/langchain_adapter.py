@@ -1,5 +1,4 @@
-"""
-LangChain adapter.
+"""LangChain adapter.
 
 Wraps a LangChain BaseRetriever and a Runnable (chain, chat model,
 LCEL pipeline - anything with .ainvoke) so an existing LangChain RAG
@@ -25,6 +24,7 @@ class LangChainRetrieverAdapter(RetrieverAdapter):
     Example:
         from my_project import my_langchain_retriever
         adapter = LangChainRetrieverAdapter(my_langchain_retriever)
+
     """
 
     def __init__(self, retriever: Any) -> None:
@@ -106,7 +106,8 @@ def _extract_text(output: Any) -> str:
     at the end of the chain - a plain string, an AIMessage with
     .content, or a dict with an 'output'/'answer'/'text' key. Handle
     the common cases rather than forcing every user to write their own
-    unwrapping code."""
+    unwrapping code.
+    """
     if isinstance(output, str):
         return output
     if hasattr(output, "content"):  # AIMessage, ChatMessage, etc.

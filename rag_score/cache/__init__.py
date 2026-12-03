@@ -1,5 +1,4 @@
-"""
-Response caching for LLM judges in RAG evaluation.
+"""Response caching for LLM judges in RAG evaluation.
 """
 
 from __future__ import annotations
@@ -139,6 +138,7 @@ def get_cache_backend(config: CacheConfig | None = None) -> CacheBackend:
 
     Returns:
         A cache backend instance.
+
     """
     config = config or CacheConfig()
     if config.type == "file":

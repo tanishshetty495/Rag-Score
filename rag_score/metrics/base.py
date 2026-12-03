@@ -1,5 +1,4 @@
-"""
-Metric base class.
+"""Metric base class.
 
 score() is async even for pure-math metrics like precision@k, so that
 the runner can treat every metric uniformly (gather() across all of

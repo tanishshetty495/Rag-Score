@@ -1,5 +1,4 @@
-"""
-Hit rate at k — fraction of test cases where at least one of the top-k retrieved
+"""Hit rate at k — fraction of test cases where at least one of the top-k retrieved
 chunks has a doc_id that appears in the TestCase's expected_doc_ids.
 
 Pure set-membership math, no dependencies, no network calls — this is
@@ -8,8 +7,9 @@ one of the "offline-first" metrics that works with zero API keys.
 
 from __future__ import annotations
 
+from rag_score.core.case import EvaluationCase
 from rag_score.core.metric import Metric
-from rag_score.core.models import EvaluationCase, MetricResult
+from rag_score.core.result import MetricResult
 
 
 class HitRateAtK(Metric):
@@ -56,9 +56,7 @@ class HitRateAtK(Metric):
 
         # Return a MetricResult
         return MetricResult(
-            score_id="",  # We don't have an ID from the legacy metric
-            evaluation_id="",  # We don't store this
             metric_name=self.name,
-            score_value=score_value,
+            score=score_value,
             judge_reasoning=None,  # These metrics don't provide reasoning by default
         )

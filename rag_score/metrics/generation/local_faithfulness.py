@@ -1,5 +1,4 @@
-"""
-Local semantic faithfulness - embedding-based approximation of
+"""Local semantic faithfulness - embedding-based approximation of
 "is the answer grounded in the retrieved context", with zero API
 calls and zero network access after the model's first download.
 
@@ -38,8 +37,7 @@ class LocalSemanticFaithfulness(Metric):
     def __init__(
         self, model_name: str = _DEFAULT_MODEL, encoder: EmbeddingEncoder | None = None
     ) -> None:
-        """
-        model_name: a sentence-transformers model name/path. Ignored
+        """model_name: a sentence-transformers model name/path. Ignored
                     if `encoder` is provided.
         encoder: inject a pre-built encoder directly - mainly for
                  testing without a network call/model download, but
