@@ -9,10 +9,16 @@ one of the "offline-first" metrics that works with zero API keys.
 from __future__ import annotations
 
 from rag_score.core.metric import Metric
-from rag_score.core.models import EvaluationCase
+from rag_score.core.models import EvaluationCase, MetricResult
 
 
 class HitRateAtK(Metric):
+    name = "hit_rate_at_k"
+    parameters = ("k",)
+    kind = "retrieval"
+    requires_expected_doc_ids = True
+    description = "Hit rate at k — fraction of test cases where at least one of the top-k retrieved chunks is relevant."
+
     def __init__(self, k: int = 5) -> None:
         if k <= 0:
             raise ValueError("k must be a positive integer")
@@ -22,8 +28,12 @@ class HitRateAtK(Metric):
         self.name = f"hit_rate_at_{k}"
 
     def evaluate(self, case: EvaluationCase) -> MetricResult:
-        # Get expected_doc_ids from metadata (stored when converting from TestCase)
-        expected_doc_ids = set(case.metadata.get("expected_doc_ids", []))
+        # Get expected_doc_ids - try direct attribute first (Pydantic EvaluationCase),
+        # then fall back to metadata (dataclass EvaluationCase from core.models)
+        expected_doc_ids = getattr(case, "expected_doc_ids", None)
+        if expected_doc_ids is None:
+            expected_doc_ids = case.metadata.get("expected_doc_ids", [])
+        expected_doc_ids = set(expected_doc_ids)
         if not expected_doc_ids:
             # No ground truth -> undefined, return 0.0
             score_value = 0.0

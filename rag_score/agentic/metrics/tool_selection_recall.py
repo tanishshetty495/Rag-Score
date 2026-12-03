@@ -16,6 +16,8 @@ from rag_score.agentic.types import TrajectoryEvalResult, TrajectoryTestCase
 
 class ToolSelectionRecall(TrajectoryMetric):
     name = "tool_selection_recall"
+    kind = "agentic"
+    description = "Tool selection recall — of the expected tools, fraction that were actually called."
     requires_api_key = False
 
     async def score(self, test_case: TrajectoryTestCase, result: TrajectoryEvalResult) -> float:

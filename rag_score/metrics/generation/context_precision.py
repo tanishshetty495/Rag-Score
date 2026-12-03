@@ -43,6 +43,9 @@ Judge what fraction of these chunks are relevant to answering the question."""
 
 class ContextPrecision(Metric):
     name = "context_precision"
+    kind = "generation"
+    requires_judge = True
+    description = "Context precision — fraction of retrieved chunks that are relevant to the question (LLM-judged)."
     requires_api_key = True
 
     def __init__(self, judge: LLMJudge) -> None:

@@ -40,6 +40,9 @@ Judge whether the answer addresses the question above."""
 
 class AnswerRelevance(Metric):
     name = "answer_relevance"
+    kind = "generation"
+    requires_judge = True
+    description = "Answer relevance — whether the answer actually addresses the question asked."
     requires_api_key = True
 
     def __init__(self, judge: LLMJudge) -> None:

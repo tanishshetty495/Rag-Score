@@ -8,12 +8,14 @@ phrase like "I don't know.").
 
 Pure logic, no dependencies, no network calls — this is
 one of the "offline-first" metrics that works with zero API keys.
+
+Experimental: This metric is experimental and may change in future versions.
 """
 
 from __future__ import annotations
 
 from rag_score.core.metric import Metric
-from rag_score.core.models import EvaluationCase
+from rag_score.core.models import EvaluationCase, MetricResult
 
 
 class NoAnswerAbstention(Metric):

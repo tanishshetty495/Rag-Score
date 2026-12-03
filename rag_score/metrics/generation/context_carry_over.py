@@ -56,6 +56,9 @@ def _format_history(history: list[dict]) -> str:
 
 class ContextCarryOver(Metric):
     name = "context_carry_over"
+    kind = "generation"
+    requires_judge = True
+    description = "Context carry-over — whether the answer correctly resolves references to conversation history."
     requires_api_key = True
 
     def __init__(self, judge: LLMJudge) -> None:

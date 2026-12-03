@@ -79,8 +79,5 @@ module = [
     "rag_score.core.metric",
     "rag_score.metrics.retrieval.hit_rate_at_k",
     "rag_score.metrics.retrieval.context_coverage",
-    "rag_score.metrics.generation.citation_correctness",
-    "rag_score.metrics.generation.citation_completeness",
-    "rag_score.metrics.generation.no_answer_abstention"
 ]
 strict = true

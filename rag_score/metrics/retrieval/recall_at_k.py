@@ -13,6 +13,10 @@ from rag_score.metrics.base import Metric
 
 class RecallAtK(Metric):
     name = "recall_at_k"
+    kind = "retrieval"
+    requires_expected_doc_ids = True
+    parameters = ("k",)
+    description = "Recall@k — of all relevant documents, fraction retrieved in the top-k."
     requires_api_key = False
 
     def __init__(self, k: int = 5) -> None:

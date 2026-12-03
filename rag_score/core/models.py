@@ -6,7 +6,10 @@ These are stdlib-only dataclasses (no pydantic) for internal use.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from rag_score.core.types import EvalResult, MetricScore, RetrievedChunk, TestCase
 
 
 @dataclass
@@ -92,7 +95,7 @@ class EvaluationCase:
         metadata = {
             **test_case.metadata,
             "dataset_name": test_case.dataset_name,
-            "expected_doc_ids": list(test_case.expected_docids),  # ensure list
+            "expected_doc_ids": list(test_case.expected_doc_ids),  # ensure list
             "difficulty_category": test_case.difficulty_category,
         }
         return cls(
@@ -100,6 +103,58 @@ class EvaluationCase:
             question=test_case.question,
             contexts=[],  # contexts will be filled after retrieval
             answer=None,  # answer will be filled after generation
+            reference=test_case.ground_truth_answer,
+            metadata=metadata,
+        )
+
+    @classmethod
+    def from_test_case_and_eval_result(
+        cls, test_case: TestCase, eval_result: EvalResult
+    ) -> EvaluationCase:
+        """
+        Create an EvaluationCase from a TestCase and an EvalResult.
+
+        This is the proper way to create an EvaluationCase for scoring with
+        the new metrics after running retrieval and generation. It populates
+        the contexts, answer, and metadata (including retrieved_doc_ids and
+        retrieved_scores) from the EvalResult.
+
+        Args:
+            test_case: The original TestCase with question and expected_doc_ids
+            eval_result: The EvalResult containing retrieved_context and generated_answer
+
+        Returns:
+            EvaluationCase ready for scoring with new metrics
+        """
+        # Extract doc_ids and scores from retrieved chunks
+        retrieved_doc_ids = []
+        retrieved_scores = []
+        contexts = []
+
+        for chunk in eval_result.retrieved_context:
+            contexts.append(chunk.text)
+            retrieved_doc_ids.append(chunk.doc_id)
+            retrieved_scores.append(chunk.score)
+
+        # Build metadata with retrieved_doc_ids and retrieved_scores
+        metadata = {
+            **test_case.metadata,
+            "dataset_name": test_case.dataset_name,
+            "expected_doc_ids": list(test_case.expected_doc_ids),
+            "retrieved_doc_ids": retrieved_doc_ids,
+            "retrieved_scores": retrieved_scores,
+            "retrieval_latency_ms": eval_result.retrieval_latency_ms,
+            "generation_latency_ms": eval_result.generation_latency_ms,
+            "total_tokens": eval_result.total_tokens,
+            "estimated_cost_usd": eval_result.estimated_cost_usd,
+            "error": eval_result.error,
+        }
+
+        return cls(
+            id=test_case.test_case_id,
+            question=test_case.question,
+            contexts=contexts,
+            answer=eval_result.generated_answer,
             reference=test_case.ground_truth_answer,
             metadata=metadata,
         )

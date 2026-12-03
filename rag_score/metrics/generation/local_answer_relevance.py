@@ -25,6 +25,9 @@ _DEFAULT_MODEL = "all-MiniLM-L6-v2"
 
 class LocalSemanticAnswerRelevance(Metric):
     name = "local_answer_relevance"
+    kind = "local_ml"
+    requires_embeddings = True
+    description = "Local semantic answer relevance — embedding-based approximation of answer relevance (no API calls)."
     requires_api_key = False
 
     def __init__(

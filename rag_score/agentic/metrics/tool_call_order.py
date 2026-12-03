@@ -28,6 +28,8 @@ def _is_subsequence(expected: list[str], actual: list[str]) -> bool:
 
 class ToolCallOrderCorrectness(TrajectoryMetric):
     name = "tool_call_order_correctness"
+    kind = "agentic"
+    description = "Tool call order correctness — whether expected tools were called in the correct relative order (subsequence)."
     requires_api_key = False
 
     async def score(self, test_case: TrajectoryTestCase, result: TrajectoryEvalResult) -> float:
