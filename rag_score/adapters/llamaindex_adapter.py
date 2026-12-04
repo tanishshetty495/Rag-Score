@@ -1,4 +1,5 @@
-"""LlamaIndex adapter.
+"""
+LlamaIndex adapter.
 
 Wraps a LlamaIndex BaseRetriever (via .aretrieve) and a query engine /
 LLM-like object (via .aquery or .acomplete) so an existing LlamaIndex
@@ -24,7 +25,6 @@ class LlamaIndexRetrieverAdapter(RetrieverAdapter):
     Example:
         retriever = my_index.as_retriever(similarity_top_k=10)
         adapter = LlamaIndexRetrieverAdapter(retriever)
-
     """
 
     def __init__(self, retriever: Any) -> None:

@@ -1,4 +1,5 @@
-"""Adapter interfaces — the "zero lock-in" boundary.
+"""
+Adapter interfaces — the "zero lock-in" boundary.
 
 Users implement one small async method to plug their existing retriever
 or generator (LangChain, LlamaIndex, raw FAISS, an HTTP call, whatever)
@@ -20,8 +21,7 @@ from rag_score.core.types import RetrievedChunk
 class RetrieverAdapter(ABC):
     """Wraps any retrieval system. Implementers just need to return
     plain RetrievedChunk objects — doc_id is optional but strongly
-    recommended, since it's required for precision/recall/MRR/nDCG.
-    """
+    recommended, since it's required for precision/recall/MRR/nDCG."""
 
     @abstractmethod
     async def retrieve(self, query: str, top_k: int = 5) -> list[RetrievedChunk]:
@@ -31,8 +31,7 @@ class RetrieverAdapter(ABC):
 
 class GeneratorAdapter(ABC):
     """Wraps any generation system (a raw LLM call, a LangChain chain,
-    an agent, etc.). Only needs the final answer string.
-    """
+    an agent, etc.). Only needs the final answer string."""
 
     @abstractmethod
     async def generate(self, query: str, context: list[RetrievedChunk]) -> str:
@@ -48,7 +47,6 @@ class CallableRetrieverAdapter(RetrieverAdapter):
         async def my_retrieve(query: str, top_k: int) -> list[RetrievedChunk]:
             ...
         adapter = CallableRetrieverAdapter(my_retrieve)
-
     """
 
     def __init__(self, fn) -> None:
