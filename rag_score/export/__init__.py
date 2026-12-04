@@ -1,5 +1,4 @@
-"""
-Data export functionality for RAG evaluation.
+"""Data export functionality for RAG evaluation.
 """
 
 from __future__ import annotations

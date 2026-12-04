@@ -1,5 +1,4 @@
-"""
-Types for agentic trajectory evaluation.
+"""Types for agentic trajectory evaluation.
 
 Deliberately separate from core/types.py rather than bolted onto
 TestCase/EvalResult: a multi-step agent run (a sequence of tool calls
@@ -60,7 +59,8 @@ class TrajectoryTestCase(BaseModel):
 class TrajectoryEvalResult(BaseModel):
     """The full recorded output of running one TrajectoryTestCase
     through an agent once - every tool call made, in order, plus the
-    final answer."""
+    final answer.
+    """
 
     evaluation_id: str = Field(default_factory=_new_id)
     run_id: str

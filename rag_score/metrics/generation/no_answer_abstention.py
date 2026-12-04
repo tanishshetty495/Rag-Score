@@ -1,5 +1,4 @@
-"""
-No-answer abstention — checks if the model correctly abstains when
+"""No-answer abstention — checks if the model correctly abstains when
 the metadata tag "no_answer" is present.
 
 When a test case has metadata["no_answer"] = True, the model should
@@ -14,8 +13,9 @@ Experimental: This metric is experimental and may change in future versions.
 
 from __future__ import annotations
 
+from rag_score.core.case import EvaluationCase
 from rag_score.core.metric import Metric
-from rag_score.core.models import EvaluationCase, MetricResult
+from rag_score.core.result import MetricResult
 
 
 class NoAnswerAbstention(Metric):
@@ -66,9 +66,7 @@ class NoAnswerAbstention(Metric):
 
         # Return a MetricResult
         return MetricResult(
-            score_id="",  # We don't have an ID from the legacy metric
-            evaluation_id="",  # We don't store this
             metric_name=self.name,
-            score_value=score_value,
+            score=score_value,
             judge_reasoning=None,  # These metrics don't provide reasoning by default
         )

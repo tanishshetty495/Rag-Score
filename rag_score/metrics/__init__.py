@@ -1,5 +1,4 @@
-"""
-Metrics for RAG evaluation.
+"""Metrics for RAG evaluation.
 """
 
 from __future__ import annotations

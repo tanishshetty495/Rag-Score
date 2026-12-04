@@ -1,5 +1,4 @@
-"""
-Internal data models for the new metric system.
+"""Internal data models for the new metric system.
 These are stdlib-only dataclasses (no pydantic) for internal use.
 """
 
@@ -23,8 +22,7 @@ class RetrievedChunk:
 
 @dataclass
 class EvaluationCase:
-    """
-    Internal representation of a test case.
+    """Internal representation of a test case.
     Convertible to and from the existing TestCase type.
     """
 
@@ -59,8 +57,7 @@ class EvaluationCase:
         )
 
     def to_test_case(self) -> TestCase:
-        """
-        Convert to the existing TestCase type (from rag_score.core.types).
+        """Convert to the existing TestCase type (from rag_score.core.types).
         Note: This imports TestCase to avoid circular dependencies at runtime.
         """
         from rag_score.core.types import TestCase
@@ -88,8 +85,7 @@ class EvaluationCase:
 
     @classmethod
     def from_test_case(cls, test_case: TestCase) -> EvaluationCase:
-        """
-        Create an EvaluationCase from the existing TestCase type.
+        """Create an EvaluationCase from the existing TestCase type.
         """
         # Store the TestCase-specific fields in metadata
         metadata = {
@@ -111,8 +107,7 @@ class EvaluationCase:
     def from_test_case_and_eval_result(
         cls, test_case: TestCase, eval_result: EvalResult
     ) -> EvaluationCase:
-        """
-        Create an EvaluationCase from a TestCase and an EvalResult.
+        """Create an EvaluationCase from a TestCase and an EvalResult.
 
         This is the proper way to create an EvaluationCase for scoring with
         the new metrics after running retrieval and generation. It populates
@@ -125,6 +120,7 @@ class EvaluationCase:
 
         Returns:
             EvaluationCase ready for scoring with new metrics
+
         """
         # Extract doc_ids and scores from retrieved chunks
         retrieved_doc_ids = []
@@ -162,8 +158,7 @@ class EvaluationCase:
 
 @dataclass
 class EvaluationResult:
-    """
-    Internal representation of the output of running an EvaluationCase through a pipeline.
+    """Internal representation of the output of running an EvaluationCase through a pipeline.
     Convertible to and from the existing EvalResult type.
     """
 
@@ -222,8 +217,7 @@ class EvaluationResult:
         )
 
     def to_eval_result(self) -> EvalResult:
-        """
-        Convert to the existing EvalResult type (from rag_score.core.types).
+        """Convert to the existing EvalResult type (from rag_score.core.types).
         """
         from rag_score.core.types import EvalResult
 
@@ -242,8 +236,7 @@ class EvaluationResult:
 
     @classmethod
     def from_eval_result(cls, eval_result: EvalResult) -> EvaluationResult:
-        """
-        Create an EvaluationResult from the existing EvalResult type.
+        """Create an EvaluationResult from the existing EvalResult type.
         """
         return cls(
             evaluation_id=eval_result.evaluation_id,
@@ -260,8 +253,7 @@ class EvaluationResult:
 
 @dataclass
 class MetricResult:
-    """
-    Internal representation of a metric's score on an EvaluationResult.
+    """Internal representation of a metric's score on an EvaluationResult.
     Convertible to and from the existing MetricScore type.
     """
 
@@ -293,8 +285,7 @@ class MetricResult:
         )
 
     def to_metric_score(self) -> MetricScore:
-        """
-        Convert to the existing MetricScore type (from rag_score.core.types).
+        """Convert to the existing MetricScore type (from rag_score.core.types).
         """
         from rag_score.core.types import MetricScore
 
@@ -308,8 +299,7 @@ class MetricResult:
 
     @classmethod
     def from_metric_score(cls, metric_score: MetricScore) -> MetricResult:
-        """
-        Create a MetricResult from the existing MetricScore type.
+        """Create a MetricResult from the existing MetricScore type.
         """
         return cls(
             score_id=metric_score.score_id,
@@ -322,8 +312,7 @@ class MetricResult:
 
 @dataclass
 class Failure:
-    """
-    Stub for a failure case (to be implemented later).
+    """Stub for a failure case (to be implemented later).
     """
 
     message: str = "Failure details to be implemented"

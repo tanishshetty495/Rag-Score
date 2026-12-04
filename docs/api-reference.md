@@ -12,6 +12,21 @@ Auto-generated from docstrings in the source.
 ::: rag_score.core.runner.run_evaluation
 ::: rag_score.core.runner.RunConfig
 
+## Core — New unified evaluation models (Experimental)
+
+::: rag_score.core.case.EvaluationCase
+::: rag_score.core.result.EvaluationResult
+::: rag_score.core.result.MetricResult
+
+## Core — Metric registry (Experimental)
+
+::: rag_score.core.metric.Metric
+::: rag_score.core.metric.MetricRegistry
+::: rag_score.core.metric.register_metric
+::: rag_score.core.metric.get_metric
+::: rag_score.core.metric.list_metrics_with_metadata
+::: rag_score.core.metric.MetricMetadata
+
 ## Adapters
 
 ::: rag_score.adapters.base.RetrieverAdapter
@@ -34,6 +49,17 @@ Auto-generated from docstrings in the source.
 ::: rag_score.metrics.generation.context_carry_over.ContextCarryOver
 ::: rag_score.metrics.generation.local_faithfulness.LocalSemanticFaithfulness
 ::: rag_score.metrics.generation.local_answer_relevance.LocalSemanticAnswerRelevance
+
+## Metrics — Retrieval (Experimental)
+
+::: rag_score.metrics.retrieval.hit_rate_at_k.HitRateAtK
+::: rag_score.metrics.retrieval.context_coverage.ContextCoverage
+
+## Metrics — Generation (Experimental, restored from v0.6.0-dev)
+
+::: rag_score.metrics.generation.citation_correctness.CitationCorrectness
+::: rag_score.metrics.generation.citation_completeness.CitationCompleteness
+::: rag_score.metrics.generation.no_answer_abstention.NoAnswerAbstention
 
 ## Judges
 

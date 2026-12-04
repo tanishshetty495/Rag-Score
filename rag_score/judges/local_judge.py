@@ -1,5 +1,4 @@
-"""
-Local judge - talks to Ollama or any other OpenAI-compatible local
+"""Local judge - talks to Ollama or any other OpenAI-compatible local
 inference server (vLLM, LM Studio, llama.cpp's server mode, etc.)
 
 This is what makes LLM-judge metrics usable with zero API cost and

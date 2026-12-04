@@ -1,5 +1,4 @@
-"""
-Top-level package for rag-score framework-agnostic RAG evaluation.
+"""Top-level package for rag-score framework-agnostic RAG evaluation.
 
 Public API:
 - Core data structures and evaluation pipeline
@@ -18,6 +17,9 @@ from __future__ import annotations
 from rag_score.agentic.metrics.tool_call_order import ToolCallOrderCorrectness
 from rag_score.agentic.metrics.tool_selection_precision import ToolSelectionPrecision
 from rag_score.agentic.metrics.tool_selection_recall import ToolSelectionRecall
+
+# Version
+__version__ = "0.12.0"
 
 # Agentic
 from rag_score.agentic.types import TrajectoryEvalResult, TrajectoryTestCase
@@ -62,6 +64,8 @@ from rag_score.judges.openai_judge import OpenAIJudge
 
 # Metrics - Generation
 from rag_score.metrics.generation.answer_relevance import AnswerRelevance
+from rag_score.metrics.generation.citation_completeness import CitationCompleteness
+from rag_score.metrics.generation.citation_correctness import CitationCorrectness
 from rag_score.metrics.generation.context_carry_over import ContextCarryOver
 from rag_score.metrics.generation.context_precision import ContextPrecision
 from rag_score.metrics.generation.faithfulness import Faithfulness
@@ -71,6 +75,7 @@ from rag_score.metrics.generation.local_answer_relevance import (
 from rag_score.metrics.generation.local_faithfulness import (
     LocalSemanticFaithfulness,
 )
+from rag_score.metrics.generation.no_answer_abstention import NoAnswerAbstention
 from rag_score.metrics.retrieval.context_coverage import ContextCoverage
 from rag_score.metrics.retrieval.hit_rate_at_k import HitRateAtK
 
@@ -96,6 +101,8 @@ __all__ = [
     "AnswerRelevance",
     "AnthropicJudge",
     "CacheConfig",
+    "CitationCompleteness",
+    "CitationCorrectness",
     "ContextCarryOver",
     "ContextCoverage",
     "ContextPrecision",
@@ -115,6 +122,7 @@ __all__ = [
     "LocalSemanticAnswerRelevance",
     "LocalSemanticFaithfulness",
     "MetricResult",
+    "NoAnswerAbstention",
     "OpenAIJudge",
     "PrecisionAtK",
     "RecallAtK",

@@ -1,5 +1,4 @@
-"""
-Unified evaluation data model — EvaluationCase.
+"""Unified evaluation data model — EvaluationCase.
 
 This module defines the new Pydantic v2 EvaluationCase model that serves as the
 canonical input for evaluation. It is designed to be forward-compatible,
@@ -19,8 +18,7 @@ from rag_score.core.types import EvalResult, TestCase
 
 
 class EvaluationCase(BaseModel):
-    """
-    A single evaluation case — the canonical input for the evaluation engine.
+    """A single evaluation case — the canonical input for the evaluation engine.
 
     This model unifies RAG and agent evaluation inputs. For RAG:
     - `question` is the query
@@ -50,6 +48,7 @@ class EvaluationCase(BaseModel):
         difficulty_category: Optional difficulty/category label (e.g., "easy", "multi-hop").
         metadata: Arbitrary additional data; unknown fields from deserialization are stored here.
         schema_version: Schema version for forward compatibility.
+
     """
 
     model_config = ConfigDict(
@@ -201,8 +200,7 @@ class EvaluationCase(BaseModel):
     # ---------------------------------------------------------------------
 
     def to_test_case(self) -> TestCase:
-        """
-        Convert to the existing TestCase type (from rag_score.core.types).
+        """Convert to the existing TestCase type (from rag_score.core.types).
 
         This preserves all data by storing EvaluationCase-specific fields
         (contexts, answer, reference) in metadata where TestCase doesn't
@@ -227,8 +225,7 @@ class EvaluationCase(BaseModel):
 
     @classmethod
     def from_test_case(cls, test_case: TestCase) -> EvaluationCase:
-        """
-        Create an EvaluationCase from the existing TestCase type.
+        """Create an EvaluationCase from the existing TestCase type.
 
         TestCase fields are mapped to EvaluationCase fields. Fields that
         don't exist in TestCase (contexts, answer) are left as defaults
@@ -257,8 +254,7 @@ class EvaluationCase(BaseModel):
     def from_test_case_and_eval_result(
         cls, test_case: TestCase, eval_result: EvalResult
     ) -> EvaluationCase:
-        """
-        Create an EvaluationCase from a TestCase and an EvalResult.
+        """Create an EvaluationCase from a TestCase and an EvalResult.
 
         This is the proper way to create an EvaluationCase for scoring with
         the new metrics after running retrieval and generation. It populates
@@ -271,6 +267,7 @@ class EvaluationCase(BaseModel):
 
         Returns:
             EvaluationCase ready for scoring with new metrics
+
         """
         # Extract doc_ids and scores from retrieved chunks
         retrieved_doc_ids = []
@@ -311,8 +308,7 @@ class EvaluationCase(BaseModel):
     # ---------------------------------------------------------------------
 
     def to_dict(self) -> dict[str, Any]:
-        """
-        Convert to a dictionary with deterministic key order for stable JSON.
+        """Convert to a dictionary with deterministic key order for stable JSON.
 
         Uses model_dump with by_alias=True to include both alias names
         in the output for maximum compatibility.

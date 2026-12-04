@@ -1,5 +1,4 @@
-"""
-Core data models for rag-score.
+"""Core data models for rag-score.
 
 These are the shapes that flow through the whole pipeline:
 TestCase (input) -> EvalResult (raw run output) -> MetricScore (scored output).
@@ -53,7 +52,8 @@ class TestCase(BaseModel):
 class RetrievedChunk(BaseModel):
     """A single retrieved chunk, with enough identity to score against
     expected_doc_ids (doc_id) while still carrying the raw text for
-    LLM-judge metrics (faithfulness, context precision)."""
+    LLM-judge metrics (faithfulness, context precision).
+    """
 
     doc_id: str | None = None  # None if the adapter can't supply stable IDs
     text: str
@@ -62,7 +62,8 @@ class RetrievedChunk(BaseModel):
 
 class EvalResult(BaseModel):
     """The full output of running one TestCase through a pipeline once.
-    This is what every Metric.score() receives alongside the TestCase."""
+    This is what every Metric.score() receives alongside the TestCase.
+    """
 
     evaluation_id: str = Field(default_factory=_new_id)
     run_id: str

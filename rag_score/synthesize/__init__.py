@@ -1,5 +1,4 @@
-"""
-Synthetic test set generation for RAG evaluation.
+"""Synthetic test set generation for RAG evaluation.
 """
 
 from __future__ import annotations
@@ -119,7 +118,8 @@ def load_documents_from_dir(
     (non-recursive) into a {doc_id: text} mapping, where doc_id is the
     filename stem. Kept deliberately simple - PDF/docx extraction is a
     different concern (see the pdf-reading patterns elsewhere in the
-    ecosystem) and out of scope for a zero-dependency core."""
+    ecosystem) and out of scope for a zero-dependency core.
+    """
     path = Path(path)
     if not path.is_dir():
         raise NotADirectoryError(f"{path} is not a directory")
@@ -142,7 +142,8 @@ class SynthesisReport:
     """Result of a synthesis run: the successfully generated test
     cases plus a record of any chunks that failed (bad judge JSON,
     empty chunk, etc.) so a partial failure doesn't silently vanish -
-    the user sees exactly what didn't make it into the test set."""
+    the user sees exactly what didn't make it into the test set.
+    """
 
     test_cases: list[TestCase] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
@@ -233,6 +234,7 @@ async def synthesize_test_set(
         query_types: List of query types to generate. If None (default),
                     only "standard" questions are generated for backward compatibility.
                     Valid values: "standard", "adversarial", "multi_hop", "unanswerable".
+
     """
     # Handle backward compatibility: None means only "standard"
     if query_types is None:

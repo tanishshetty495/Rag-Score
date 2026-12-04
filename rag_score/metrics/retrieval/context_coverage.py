@@ -1,5 +1,4 @@
-"""
-Context coverage — fraction of reference key facts found in contexts.
+"""Context coverage — fraction of reference key facts found in contexts.
 
 This metric computes what fraction of key facts from the reference answer
 are present in the retrieved contexts. For simplicity, we treat key facts
@@ -13,13 +12,13 @@ from __future__ import annotations
 
 import re
 
+from rag_score.core.case import EvaluationCase
 from rag_score.core.metric import Metric
-from rag_score.core.models import EvaluationCase, MetricResult
+from rag_score.core.result import MetricResult
 
 
 def _extract_key_facts(text: str) -> set[str]:
-    """
-    Extract key facts from text by splitting into alphanumeric words.
+    """Extract key facts from text by splitting into alphanumeric words.
     """
     if not text:
         return set()
@@ -73,9 +72,7 @@ class ContextCoverage(Metric):
 
         # Return a MetricResult
         return MetricResult(
-            score_id="",  # We don't have an ID from the legacy metric
-            evaluation_id="",  # We don't store this
             metric_name=self.name,
-            score_value=score_value,
+            score=score_value,
             judge_reasoning=None,  # These metrics don't provide reasoning by default
         )

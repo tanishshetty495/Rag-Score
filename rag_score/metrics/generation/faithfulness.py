@@ -1,5 +1,4 @@
-"""
-Faithfulness - does the generated answer stay grounded in the
+"""Faithfulness - does the generated answer stay grounded in the
 retrieved context, or does it introduce claims the context doesn't
 support (i.e. hallucinate)? This is the single most requested RAG
 metric, and the one number most teams actually act on.

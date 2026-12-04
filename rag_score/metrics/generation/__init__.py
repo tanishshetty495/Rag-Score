@@ -1,5 +1,4 @@
-"""
-Generation metrics for RAG evaluation.
+"""Generation metrics for RAG evaluation.
 """
 
 from __future__ import annotations

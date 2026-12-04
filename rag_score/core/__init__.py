@@ -1,5 +1,4 @@
-"""
-Core data structures and evaluation pipeline for rag-score.
+"""Core data structures and evaluation pipeline for rag-score.
 """
 
 from __future__ import annotations

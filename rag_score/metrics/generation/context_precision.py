@@ -1,5 +1,4 @@
-"""
-Context Precision - of the chunks that were retrieved, how many are
+"""Context Precision - of the chunks that were retrieved, how many are
 actually relevant to the question? Unlike precision_at_k (which needs
 labeled expected_doc_ids and pure set math), this uses an LLM judge to
 assess relevance directly from content - useful when you don't have

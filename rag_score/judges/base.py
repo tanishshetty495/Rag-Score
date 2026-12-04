@@ -1,5 +1,4 @@
-"""
-LLM judge interface.
+"""LLM judge interface.
 
 An LLMJudge only needs to implement one method - complete() - that
 sends a system+user prompt to whatever model backs it and returns the
@@ -30,7 +29,8 @@ class JudgeVerdict(BaseModel):
     """A judge's verdict on one generation-quality question: a 0-1
     score plus the reasoning behind it, so users can audit *why* a
     faithfulness or relevance score came out the way it did rather
-    than trusting an opaque number."""
+    than trusting an opaque number.
+    """
 
     score: float = Field(ge=0.0, le=1.0)
     reasoning: str
@@ -63,7 +63,8 @@ class LLMJudge(ABC):
         """Send the prompts to the underlying model and return its raw
         text response. Implementations should NOT try to parse JSON
         here - that's judge()'s job, kept separate so every provider
-        gets identical, well-tested parsing behavior."""
+        gets identical, well-tested parsing behavior.
+        """
         raise NotImplementedError
 
     async def judge(self, system_prompt: str, user_prompt: str) -> JudgeVerdict:
@@ -72,7 +73,8 @@ class LLMJudge(ABC):
         all retries (the model didn't return valid JSON), this raises
         rather than silently returning a fabricated 0.0 - a parsing
         failure is a real problem the user should see, not a score
-        that looks like a genuine low-quality verdict."""
+        that looks like a genuine low-quality verdict.
+        """
         # If caching is enabled, try to get a cached verdict first
         if self.cache is not None:
             # Compute cache key from the judge inputs and identity

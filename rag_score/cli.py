@@ -1,5 +1,4 @@
-"""
-CLI entrypoint: `rageval run config.yaml`
+"""CLI entrypoint: `rageval run config.yaml`
 
 Deliberately keeps config loading dependency-light: JSON configs work
 with zero extra installs; YAML configs need the `yaml` extra
@@ -28,7 +27,7 @@ from typing import Any
 import click
 
 # Import our stats module for significance testing
-from rag_score import stats
+from rag_score import __version__, stats
 
 try:
     import yaml
@@ -93,7 +92,8 @@ def _load_config(path: str | Path) -> dict[str, Any]:
 
 def _import_from_string(ref: str):
     """Resolve 'my_module.submodule:my_function' to the actual object,
-    importing the user's own code from their working directory."""
+    importing the user's own code from their working directory.
+    """
     if ":" not in ref:
         raise click.ClickException(
             f"Invalid reference '{ref}' - expected format 'module.path:attribute'"
@@ -292,7 +292,8 @@ def _write_github_step_summary(
     summary: dict[str, float], num_results: int, num_errors: int
 ) -> None:
     """Append a markdown table to $GITHUB_STEP_SUMMARY if running in GitHub Actions,
-    so results show up directly in the workflow run UI with no extra config."""
+    so results show up directly in the workflow run UI with no extra config.
+    """
     import os
 
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -319,7 +320,7 @@ def _write_github_step_summary(
 
 
 @click.group()
-@click.version_option(package_name="ragmark")
+@click.version_option(version=__version__)
 def cli() -> None:
     """rag-score: framework-agnostic RAG evaluation, zero lock-in."""
 
@@ -489,6 +490,7 @@ def synthesize(
     Example:
         rageval synthesize ./docs --judge '{"provider": "anthropic"}' --output test_set.json
         rageval synthesize ./docs --judge '{"provider": "anthropic"}' --query-types standard,adversarial,unanswerable --output test_set.json
+
     """
     try:
         judge_config = json.loads(judge_json)
@@ -782,9 +784,9 @@ def compare(
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     try:
-        with open(results_a_path, "r", encoding="utf-8") as f:
+        with open(results_a_path, encoding="utf-8") as f:
             data_a = json.load(f)
-        with open(results_b_path, "r", encoding="utf-8") as f:
+        with open(results_b_path, encoding="utf-8") as f:
             data_b = json.load(f)
     except (json.JSONDecodeError, OSError) as e:
         raise click.ClickException(f"Failed to read or parse JSON file: {e}") from None
@@ -945,9 +947,9 @@ def gate(
 
     # Load the results files
     try:
-        with open(results_path, "r", encoding="utf-8") as f:
+        with open(results_path, encoding="utf-8") as f:
             results_data = json.load(f)
-        with open(baseline_path, "r", encoding="utf-8") as f:
+        with open(baseline_path, encoding="utf-8") as f:
             baseline_data = json.load(f)
     except (json.JSONDecodeError, OSError) as e:
         raise click.ClickException(f"Failed to read or parse JSON file: {e}") from None
@@ -998,11 +1000,11 @@ def gate(
         except exc_types as e:
             if isinstance(e, click.ClickException):
                 raise
-            elif isinstance(e, json.JSONDecodeError):
+            if isinstance(e, json.JSONDecodeError):
                 raise click.ClickException(
                     f"Failed to parse gate config file (invalid JSON): {e}"
                 ) from None
-            elif yaml is not None and isinstance(e, yaml.YAMLError):
+            if yaml is not None and isinstance(e, yaml.YAMLError):
                 raise click.ClickException(
                     f"Failed to parse gate config file (invalid YAML): {e}"
                 ) from None
@@ -1045,7 +1047,7 @@ def gate(
         click.echo("No quality gates configured. Exiting with status 0.")
         if output:
             Path(output).write_text("No quality gates configured.\n", encoding="utf-8")
-        return  # exit code 0 implicitly
+        return None  # exit code 0 implicitly
 
     # Prepare table rows
     rows = []
