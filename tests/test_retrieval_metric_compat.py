@@ -13,7 +13,7 @@ core.metric.Metric) and only support the new EvaluationCase path.
 
 from __future__ import annotations
 
-from rag_score.core.models import EvaluationCase, MetricResult
+from rag_score.core.models import EvaluationCase
 from rag_score.core.types import EvalResult, RetrievedChunk, TestCase
 from rag_score.metrics.retrieval.mrr import MRR
 from rag_score.metrics.retrieval.ndcg import NDCG

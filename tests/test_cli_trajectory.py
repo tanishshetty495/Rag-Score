@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 import json
-import tempfile
-from pathlib import Path
 
-import pytest
 from click.testing import CliRunner
 
 from rag_score.agentic.types import ToolCall
