@@ -1,4 +1,5 @@
-"""Trajectory metric base class - parallel to metrics/base.py, but for
+"""
+Trajectory metric base class - parallel to metrics/base.py, but for
 TrajectoryTestCase/TrajectoryEvalResult instead of TestCase/EvalResult.
 
 Kept as a separate hierarchy rather than making the existing Metric
@@ -28,8 +29,7 @@ class TrajectoryMetric(ABC):
     async def score(self, test_case: TrajectoryTestCase, result: TrajectoryEvalResult) -> float:
         """Return a float score for this one TrajectoryTestCase/Result
         pair. Like Metric.score(), should return 0.0 (not raise) when
-        inputs are insufficient (e.g. no expected_tool_sequence).
-        """
+        inputs are insufficient (e.g. no expected_tool_sequence)."""
         raise NotImplementedError
 
     async def score_with_reasoning(
@@ -37,7 +37,6 @@ class TrajectoryMetric(ABC):
     ) -> tuple[float, str | None]:
         """Same pattern as Metric.score_with_reasoning() - most
         trajectory metrics are pure math with nothing to explain, but
-        a future LLM-judge trajectory metric can override this.
-        """
+        a future LLM-judge trajectory metric can override this."""
         score = await self.score(test_case, result)
         return score, None

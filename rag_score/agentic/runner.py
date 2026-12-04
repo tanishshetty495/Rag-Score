@@ -1,4 +1,5 @@
-"""The trajectory evaluation runner.
+"""
+The trajectory evaluation runner.
 
 Structurally similar to core/runner.py (concurrency-bounded fan-out,
 isolate failures per test case, score in a separate pass) but adapted
