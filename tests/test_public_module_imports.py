@@ -7,8 +7,6 @@ exist in the public modules.
 
 from __future__ import annotations
 
-import pytest
-
 
 def test_import_core_public_api():
     """Test imports from rag_score.core"""
@@ -207,10 +205,10 @@ def test_import_generation_metrics():
 def test_import_retrieval_metrics():
     """Test imports from rag_score.metrics.retrieval"""
     from rag_score.metrics.retrieval import (
-        ContextCoverage,
-        HitRateAtK,
         MRR,
         NDCG,
+        ContextCoverage,
+        HitRateAtK,
         PrecisionAtK,
         RecallAtK,
     )
