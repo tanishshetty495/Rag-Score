@@ -1,5 +1,4 @@
-"""
-ContextCarryOver - does the generated answer correctly resolve references
+"""ContextCarryOver - does the generated answer correctly resolve references
 (pronouns, ellipsis, "the second one", "that plan") to earlier
 turns in the conversation?
 

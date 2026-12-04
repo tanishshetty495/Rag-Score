@@ -1,5 +1,4 @@
-"""
-Precision@k — of the top-k retrieved chunks, what fraction are actually
+"""Precision@k — of the top-k retrieved chunks, what fraction are actually
 relevant (i.e. their doc_id appears in the TestCase's expected_doc_ids)?
 
 Pure set-membership math, no dependencies, no network calls — this is

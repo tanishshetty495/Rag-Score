@@ -1,5 +1,4 @@
-"""
-Telemetry: token counting and cost evaluation for RAG evaluation.
+"""Telemetry: token counting and cost evaluation for RAG evaluation.
 """
 
 from __future__ import annotations
@@ -34,7 +33,8 @@ class TelemetryConfig:
     """Enables token/cost tracking on a run. Passing this to RunConfig
     turns telemetry on; omitting it (the default) keeps evaluation
     runs exactly as they were before this feature existed - zero
-    overhead, zero behavior change, for anyone who doesn't opt in."""
+    overhead, zero behavior change, for anyone who doesn't opt in.
+    """
 
     model_name: str = "gpt-4o-mini"
     pricing: dict[str, tuple[float, float]] = field(default_factory=lambda: dict(DEFAULT_PRICING))
@@ -78,7 +78,8 @@ def estimate_cost(
     """Estimate cost in USD. Returns None (not 0.0) when the model
     isn't in the pricing table - silently reporting $0.00 for an
     unpriced model would look like a real "this is free" answer rather
-    than "we don't know", which is a meaningfully different claim."""
+    than "we don't know", which is a meaningfully different claim.
+    """
     table = pricing if pricing is not None else DEFAULT_PRICING
     if model_name not in table:
         return None

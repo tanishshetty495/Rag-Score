@@ -1,5 +1,4 @@
-"""
-Unified evaluation data model — MetricResult and EvaluationResult.
+"""Unified evaluation data model — MetricResult and EvaluationResult.
 
 This module defines the new Pydantic v2 models for evaluation outputs.
 They are designed to be forward-compatible, round-trip safe, and
@@ -22,8 +21,7 @@ if TYPE_CHECKING:
 
 
 class MetricResult(BaseModel):
-    """
-    One metric's verdict on an EvaluationResult.
+    """One metric's verdict on an EvaluationResult.
 
     This model unifies the metric score representation. It covers everything
     MetricScore carries today and adds optional fields for future extensibility:
@@ -41,6 +39,7 @@ class MetricResult(BaseModel):
         metadata: Arbitrary additional data for extensibility.
         error: Error message if metric computation failed.
         schema_version: Schema version for forward compatibility.
+
     """
 
     model_config = ConfigDict(
@@ -138,9 +137,11 @@ class MetricResult(BaseModel):
 
     @model_validator(mode="after")
     def _sync_score_value(self) -> MetricResult:
-        """Sync score_value alias to score."""
+        """Sync score_value alias with score in both directions."""
         if self.score_value is not None and self.score is None:
             self.score = self.score_value
+        elif self.score is not None and self.score_value is None:
+            self.score_value = self.score
         return self
 
     @model_validator(mode="after")
@@ -157,8 +158,7 @@ class MetricResult(BaseModel):
     # ---------------------------------------------------------------------
 
     def to_metric_score(self, evaluation_id: str) -> MetricScore:
-        """
-        Convert to the existing MetricScore type (from rag_score.core.types).
+        """Convert to the existing MetricScore type (from rag_score.core.types).
 
         Requires an evaluation_id since MetricScore needs it but MetricResult
         doesn't store it (it's stored on the parent EvaluationResult).
@@ -208,8 +208,7 @@ class MetricResult(BaseModel):
 
 
 class EvaluationResult(BaseModel):
-    """
-    The complete result of evaluating one EvaluationCase.
+    """The complete result of evaluating one EvaluationCase.
 
     This model unifies the evaluation output representation. It covers everything
     EvalResult carries today and adds:
@@ -234,6 +233,7 @@ class EvaluationResult(BaseModel):
         run_id: ID of the evaluation run this belongs to.
         created_at: Timestamp when this result was created.
         schema_version: Schema version for forward compatibility.
+
     """
 
     model_config = ConfigDict(
@@ -452,8 +452,7 @@ class EvaluationResult(BaseModel):
     # ---------------------------------------------------------------------
 
     def to_eval_result(self) -> EvalResult:
-        """
-        Convert to the existing EvalResult type (from rag_score.core.types).
+        """Convert to the existing EvalResult type (from rag_score.core.types).
 
         Note: run_id is required by EvalResult but optional here.
         We use the run_id from this result or a placeholder.
@@ -472,8 +471,7 @@ class EvaluationResult(BaseModel):
 
     @classmethod
     def from_eval_result(cls, eval_result: EvalResult) -> EvaluationResult:
-        """
-        Create an EvaluationResult from the existing EvalResult type.
+        """Create an EvaluationResult from the existing EvalResult type.
         """
         return cls(
             case_id=eval_result.test_case_id,

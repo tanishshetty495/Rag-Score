@@ -1,5 +1,4 @@
-"""
-OpenAI judge implementation.
+"""OpenAI judge implementation.
 
 Optional dependency (pip install rag-score[openai]) - only imported
 when this class is actually instantiated, so the core package install

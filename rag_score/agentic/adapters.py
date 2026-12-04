@@ -1,5 +1,4 @@
-"""
-Agent adapter interface.
+"""Agent adapter interface.
 
 A single method: run(query) -> (tool_calls, final_answer). This is
 deliberately one call rather than the retrieve/generate split used
@@ -23,12 +22,14 @@ from rag_score.agentic.types import ToolCall
 
 class AgentAdapter(ABC):
     """Wraps an agent that may call zero or more tools before
-    producing a final answer."""
+    producing a final answer.
+    """
 
     @abstractmethod
     async def run(self, query: str) -> tuple[list[ToolCall], str]:
         """Execute the agent on the query. Return the full ordered
-        list of tool calls it made, plus its final answer."""
+        list of tool calls it made, plus its final answer.
+        """
         raise NotImplementedError
 
 
@@ -41,6 +42,7 @@ class CallableAgentAdapter(AgentAdapter):
         async def my_agent(query: str) -> tuple[list[ToolCall], str]:
             ...
         adapter = CallableAgentAdapter(my_agent)
+
     """
 
     def __init__(self, fn) -> None:

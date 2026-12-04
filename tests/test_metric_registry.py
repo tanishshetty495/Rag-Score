@@ -32,7 +32,7 @@ from rag_score.core.metric import (
     get_metric_metadata,
     list_metrics_with_metadata,
 )
-from rag_score.core.models import MetricResult
+from rag_score.core.result import MetricResult
 from rag_score.judges.base import LLMJudge
 
 
@@ -401,18 +401,31 @@ class TestGoldenIdenticalScores:
     """
 
     def test_retrieval_metrics_golden_values(self):
-        """Retrieval metrics produce expected hand-computed values."""
+        """Retrieval metrics produce expected hand-computed values using the conversion method."""
         from rag_score.core.case import EvaluationCase
+        from rag_score.core.types import EvalResult, RetrievedChunk, TestCase
 
-        # Test case: expected = [1, 2, 3], retrieved = [1, 4, 2, 5, 3]
-        # precision@3 = 2/3, recall@5 = 3/3=1, mrr = 1/1=1, ndcg@5 = computed, hit_rate@5 = 1
-        # Need to set retrieved_doc_ids in metadata for the legacy adapter
-        case = EvaluationCase(
+        # Create TestCase and EvalResult, then convert using the proper method
+        test_case = TestCase(
+            test_case_id="test",
+            dataset_name="default",
             question="test",
             expected_doc_ids=["1", "2", "3"],
-            contexts=["1", "4", "2", "5", "3"],  # retrieved text in order
-            metadata={"retrieved_doc_ids": ["1", "4", "2", "5", "3"]},  # doc_ids for retrieved chunks
         )
+        eval_result = EvalResult(
+            evaluation_id="eval1",
+            run_id="run1",
+            test_case_id="test",
+            retrieved_context=[
+                RetrievedChunk(doc_id="1", text="1"),
+                RetrievedChunk(doc_id="4", text="4"),
+                RetrievedChunk(doc_id="2", text="2"),
+                RetrievedChunk(doc_id="5", text="5"),
+                RetrievedChunk(doc_id="3", text="3"),
+            ],
+            generated_answer="Answer",
+        )
+        case = EvaluationCase.from_test_case_and_eval_result(test_case, eval_result)
 
         # Precision@3
         p3 = get_metric("precision_at_3")
@@ -433,6 +446,15 @@ class TestGoldenIdenticalScores:
         hr5 = get_metric("hit_rate_at_5")
         result = hr5.evaluate(case)
         assert result.score_value == pytest.approx(1.0, rel=1e-6)
+
+        # NDCG@5
+        ndcg = get_metric("ndcg_at_5")
+        result = ndcg.evaluate(case)
+        # Expected: relevant at positions 1, 3, 5
+        # DCG = 1/log2(2) + 1/log2(4) + 1/log2(6) = 1 + 0.5 + 0.387 = 1.887
+        # IDCG = 1/log2(2) + 1/log2(3) + 1/log2(4) = 1 + 0.631 + 0.5 = 2.131
+        # NDCG = 1.887/2.131 = 0.885
+        assert result.score_value == pytest.approx(0.885, rel=1e-2)
 
     def test_config_gives_identical_scores_before_after(self, tmp_path):
         """
@@ -472,20 +494,106 @@ class TestGoldenIdenticalScores:
         p5_direct = PrecisionAtK(k=5)
         score_direct = asyncio.run(p5_direct.score(test_case, eval_result))
 
-        # Registry instantiation (new way) - uses EvaluationCase
-        case = EvaluationCase(
-            id="test",
-            question="What is X?",
-            expected_doc_ids=["doc1", "doc2"],
-            contexts=["doc1", "doc3", "doc2"],
-            metadata={"retrieved_doc_ids": ["doc1", "doc3", "doc2"]},
-        )
+        # Registry instantiation (new way) - uses EvaluationCase via conversion method
+        case = EvaluationCase.from_test_case_and_eval_result(test_case, eval_result)
         p5_registry = get_metric("precision_at_5")
         result_registry = p5_registry.evaluate(case)
 
         # Scores should be identical
         assert score_direct == pytest.approx(result_registry.score_value, rel=1e-6)
         assert p5_direct.name == result_registry.metric_name
+
+    @pytest.mark.asyncio
+    async def test_legacy_new_parity_retrieval_metrics(self):
+        """Retrieval metrics with legacy score(): legacy score() vs new evaluate() produce same result."""
+        from rag_score.core.case import EvaluationCase
+        from rag_score.core.types import EvalResult, RetrievedChunk, TestCase
+        from rag_score.metrics.retrieval.mrr import MRR
+        from rag_score.metrics.retrieval.ndcg import NDCG
+        from rag_score.metrics.retrieval.precision_at_k import PrecisionAtK
+        from rag_score.metrics.retrieval.recall_at_k import RecallAtK
+
+        tc = TestCase(
+            question="What is the capital of France?",
+            expected_doc_ids=["doc1", "doc2"],
+        )
+        result = EvalResult(
+            run_id="run1",
+            test_case_id=tc.test_case_id,
+            retrieved_context=[
+                RetrievedChunk(doc_id="doc1", text="Paris is the capital of France."),
+                RetrievedChunk(doc_id="doc3", text="Berlin is the capital of Germany."),
+                RetrievedChunk(doc_id="doc2", text="France is a country in Europe."),
+            ],
+            generated_answer="Paris is the capital of France.",
+        )
+
+        # New path - use the conversion method
+        case = EvaluationCase.from_test_case_and_eval_result(tc, result)
+
+        # Test retrieval metrics that have legacy score() method
+        for name, legacy_class in [
+            ("precision_at_5", PrecisionAtK),
+            ("recall_at_5", RecallAtK),
+            ("mrr", MRR),
+            ("ndcg_at_5", NDCG),
+        ]:
+            legacy_metric = legacy_class(k=5) if name != "mrr" else legacy_class()
+            legacy_score = await legacy_metric.score(tc, result)
+
+            new_metric = get_metric(name)
+            new_result = new_metric.evaluate(case)
+
+            assert legacy_score == pytest.approx(new_result.score_value), f"{name} parity failed"
+
+    def test_new_metrics_work_with_conversion(self):
+        """New-style metrics (HitRateAtK, ContextCoverage) work with conversion method."""
+        from rag_score.core.case import EvaluationCase
+        from rag_score.core.types import EvalResult, RetrievedChunk, TestCase
+
+        tc = TestCase(
+            question="What is the capital of France?",
+            expected_doc_ids=["doc1", "doc2"],
+        )
+        result = EvalResult(
+            run_id="run1",
+            test_case_id=tc.test_case_id,
+            retrieved_context=[
+                RetrievedChunk(doc_id="doc1", text="Paris is the capital of France."),
+                RetrievedChunk(doc_id="doc3", text="Berlin is the capital of Germany."),
+                RetrievedChunk(doc_id="doc2", text="France is a country in Europe."),
+            ],
+            generated_answer="Paris is the capital of France.",
+        )
+
+        # New path - use the conversion method
+        case = EvaluationCase.from_test_case_and_eval_result(tc, result)
+
+        # Test HitRateAtK
+        hr_metric = get_metric("hit_rate_at_5")
+        hr_result = hr_metric.evaluate(case)
+        assert hr_result.score_value == pytest.approx(1.0, rel=1e-6)
+
+        # ContextCoverage needs ground truth
+        tc_gt = TestCase(
+            question="What is the capital of France?",
+            expected_doc_ids=["doc1"],
+            ground_truth_answer="Paris is the capital of France.",
+        )
+        result_gt = EvalResult(
+            run_id="run1",
+            test_case_id=tc_gt.test_case_id,
+            retrieved_context=[
+                RetrievedChunk(doc_id="doc1", text="Paris is the capital of France."),
+                RetrievedChunk(doc_id="doc2", text="France is a country in Europe."),
+            ],
+            generated_answer="Paris is the capital of France.",
+        )
+        case_gt = EvaluationCase.from_test_case_and_eval_result(tc_gt, result_gt)
+
+        cc_metric = get_metric("context_coverage")
+        cc_result = cc_metric.evaluate(case_gt)
+        assert 0.0 <= cc_result.score_value <= 1.0
 
 
 class TestRegistryAPI:

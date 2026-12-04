@@ -1,5 +1,4 @@
-"""
-Tool Selection Recall - of the tools the test case expected to be
+"""Tool Selection Recall - of the tools the test case expected to be
 called, what fraction actually were (anywhere in the trajectory,
 order not considered)?
 

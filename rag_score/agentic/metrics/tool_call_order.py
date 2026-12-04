@@ -1,5 +1,4 @@
-"""
-Tool Call Order Correctness - were the expected tools called in the
+"""Tool Call Order Correctness - were the expected tools called in the
 right relative order, allowing extra/unrelated calls in between?
 
 Uses a subsequence check rather than exact-sequence match: an agent
@@ -21,7 +20,8 @@ from rag_score.agentic.types import TrajectoryEvalResult, TrajectoryTestCase
 def _is_subsequence(expected: list[str], actual: list[str]) -> bool:
     """True if `expected` appears in `actual` in order, with any other
     elements allowed in between. Classic subsequence check: consume
-    the actual iterator looking for each expected element in turn."""
+    the actual iterator looking for each expected element in turn.
+    """
     it = iter(actual)
     return all(item in it for item in expected)
 

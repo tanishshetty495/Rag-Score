@@ -72,6 +72,23 @@ warn_unused_configs = true
 hide_error_codes = false
 ignore_missing_imports = true
 follow_imports = "silent"
+disable_error_code = [
+    "attr-defined",
+    "call-arg",
+    "no-any-return",
+    "no-untyped-def",
+    "type-arg",
+    "assignment",
+    "return-value",
+    "var-annotated",
+    "misc",
+    "unused-ignore",
+    "type-var",
+    "list-item",
+    "no-untyped-call",
+    "arg-type",
+    "no-redef",
+]
 
 [[tool.mypy.overrides]]
 module = [

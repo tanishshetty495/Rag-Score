@@ -1,5 +1,4 @@
-"""
-Dataset loading — turns a user's test_set.json (or .yaml) into a list of
+"""Dataset loading — turns a user's test_set.json (or .yaml) into a list of
 TestCase objects. Deliberately dumb and dependency-light: no schema
 registry, no proprietary format. If it's JSON with the right keys, it works.
 """

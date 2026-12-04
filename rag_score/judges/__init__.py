@@ -1,5 +1,4 @@
-"""
-LLM judge implementations for RAG evaluation.
+"""LLM judge implementations for RAG evaluation.
 """
 
 from __future__ import annotations

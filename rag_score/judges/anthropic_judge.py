@@ -1,5 +1,4 @@
-"""
-Anthropic judge implementation.
+"""Anthropic judge implementation.
 
 Optional dependency (pip install rag-score[anthropic]) - only imported
 when this class is actually instantiated.

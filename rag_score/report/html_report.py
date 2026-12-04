@@ -1,5 +1,4 @@
-"""
-Standalone HTML report generation.
+"""Standalone HTML report generation.
 
 jinja2 is an optional extra (pip install rag-score[report]) so the
 core install stays dependency-light; this module only imports it at
@@ -21,7 +20,8 @@ _TEMPLATE_DIR = Path(__file__).parent / "templates"
 def _score_class(value: float) -> str:
     """Simple traffic-light coloring: >=0.8 good, >=0.5 mid, else bad.
     Kept as a template-callable rather than baked into the data so the
-    threshold logic lives in one place."""
+    threshold logic lives in one place.
+    """
     if value >= 0.8:
         return "score-good"
     if value >= 0.5:
@@ -121,7 +121,8 @@ def _bar_color(value: float) -> str:
 def _build_score_chart_svg(summary: dict[str, float]) -> str:
     """Render a horizontal bar chart of average score per metric as a
     plain SVG string. Returns an empty string if there's nothing to
-    chart, so the template can skip the section cleanly."""
+    chart, so the template can skip the section cleanly.
+    """
     if not summary:
         return ""
 
@@ -159,7 +160,8 @@ def generate_html_report(
     report: RunReport,
 ) -> Path:
     """Render report.html from a completed RunReport. Returns the
-    written path."""
+    written path.
+    """
     try:
         from jinja2 import Environment, FileSystemLoader
     except ImportError as e:

@@ -1,5 +1,4 @@
-"""
-Agentic trajectory evaluation for RAG systems.
+"""Agentic trajectory evaluation for RAG systems.
 """
 
 from __future__ import annotations

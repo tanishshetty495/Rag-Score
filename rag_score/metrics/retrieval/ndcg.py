@@ -1,5 +1,4 @@
-"""
-nDCG (Normalized Discounted Cumulative Gain) at k.
+"""nDCG (Normalized Discounted Cumulative Gain) at k.
 
 Unlike precision/recall/MRR (which treat relevance as binary and
 position-blind beyond "found or not"), nDCG rewards relevant results

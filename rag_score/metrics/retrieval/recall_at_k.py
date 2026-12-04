@@ -1,5 +1,4 @@
-"""
-Recall@k — of all the documents that are actually relevant, what
+"""Recall@k — of all the documents that are actually relevant, what
 fraction did the top-k retrieval surface? Complements precision@k:
 precision asks "how clean is what I got back", recall asks "how much
 of the good stuff did I miss".

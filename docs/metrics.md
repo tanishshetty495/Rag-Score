@@ -10,10 +10,12 @@ These run entirely locally - no network access, no cost. Every one is disabled b
 | `recall_at_<k>` | [`RecallAtK`][rag_score.metrics.retrieval.recall_at_k.RecallAtK] | Of all relevant chunks, what fraction did top-k retrieval surface? |
 | `mrr` | [`MRR`][rag_score.metrics.retrieval.mrr.MRR] | Reciprocal rank of the first relevant hit (1.0 if it's first, 0.5 if second, etc.) |
 | `ndcg_at_<k>` | [`NDCG`][rag_score.metrics.retrieval.ndcg.NDCG] | Ranking quality - rewards relevant results appearing earlier, normalized against the ideal ordering |
+| `hit_rate_at_<k>` | [`HitRateAtK`][rag_score.metrics.retrieval.hit_rate_at_k.HitRateAtK] | Fraction of test cases where at least one of the top-k retrieved chunks is relevant. **Experimental.** |
+| `context_coverage` | [`ContextCoverage`][rag_score.metrics.retrieval.context_coverage.ContextCoverage] | Fraction of reference key facts found in retrieved contexts. **Experimental.** |
 
 `<k>` is any positive integer, e.g. `precision_at_5`, `recall_at_10`.
 
-All four require `expected_doc_ids` on your `TestCase` - without it, they return `0.0` (not an error), since there's nothing to compare against.
+All retrieval metrics require `expected_doc_ids` on your `TestCase` - without it, they return `0.0` (not an error), since there's nothing to compare against.
 
 ## LLM-judge metrics
 
@@ -25,6 +27,16 @@ These call an LLM to assess quality that can't be reduced to set membership - wh
 | `answer_relevance` | [`AnswerRelevance`][rag_score.metrics.generation.answer_relevance.AnswerRelevance] | Does the answer actually address the question asked? | No | Yes |
 | `context_precision` | [`ContextPrecision`][rag_score.metrics.generation.context_precision.ContextPrecision] | Of the retrieved chunks, what fraction are relevant? | Yes | No |
 | `context_carry_over` | [`ContextCarryOver`][rag_score.metrics.generation.context_carry_over.ContextCarryOver] | Does the answer correctly resolve references to earlier turns in the conversation? | Yes | Yes |
+
+## Offline generation metrics (Experimental)
+
+These run entirely locally with no LLM calls. They were previously available in v0.6.0-dev and have been restored in v0.12.0.
+
+| Metric name | Class | What it measures |
+|---|---|---|
+| `citation_correctness` | [`CitationCorrectness`][rag_score.metrics.generation.citation_correctness.CitationCorrectness] | Fraction of citation markers in the answer that correspond to actual retrieved chunks. **Experimental.** |
+| `citation_completeness` | [`CitationCompleteness`][rag_score.metrics.generation.citation_completeness.CitationCompleteness] | Fraction of retrieved chunks that are cited in the answer. **Experimental.** |
+| `no_answer_abstention` | [`NoAnswerAbstention`][rag_score.metrics.generation.no_answer_abstention.NoAnswerAbstention] | Checks if the model correctly abstains when the answer cannot be derived from context. **Experimental.** |
 
 A metric returns `0.0` without calling the judge when its required inputs are missing (e.g. `faithfulness` on an empty answer) - this avoids wasting an API call on input that can't be meaningfully judged.
 

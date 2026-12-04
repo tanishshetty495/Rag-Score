@@ -29,6 +29,10 @@ def test_public_api_exports():
     assert hasattr(rag_score, "ContextCarryOver")
     assert hasattr(rag_score, "LocalSemanticAnswerRelevance")
     assert hasattr(rag_score, "LocalSemanticFaithfulness")
+    # Restored metrics (Experimental - were in v0.6.0-dev)
+    assert hasattr(rag_score, "CitationCorrectness")
+    assert hasattr(rag_score, "CitationCompleteness")
+    assert hasattr(rag_score, "NoAnswerAbstention")
 
     # Agentic
     assert hasattr(rag_score, "TrajectoryTestCase")
@@ -98,6 +102,10 @@ def test_public_api_all():
         "ContextCarryOver",
         "LocalSemanticAnswerRelevance",
         "LocalSemanticFaithfulness",
+        # Restored metrics (Experimental - were in v0.6.0-dev)
+        "CitationCorrectness",
+        "CitationCompleteness",
+        "NoAnswerAbstention",
         # Agentic
         "TrajectoryTestCase",
         "TrajectoryEvalResult",

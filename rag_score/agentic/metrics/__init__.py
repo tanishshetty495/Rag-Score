@@ -1,5 +1,4 @@
-"""
-Metrics for agentic trajectory evaluation.
+"""Metrics for agentic trajectory evaluation.
 """
 
 from __future__ import annotations
