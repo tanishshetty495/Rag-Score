@@ -8,6 +8,7 @@ other sources of noise in LLM-based evaluations.
 from __future__ import annotations
 
 import random
+from typing import Any
 
 # Try to import scipy for Welch's t-test, but make it optional
 try:
@@ -16,7 +17,7 @@ try:
     SCIPY_AVAILABLE = True
 except ImportError:
     SCIPY_AVAILABLE = False
-    stats = None  # type: ignore
+    stats = None
 
 
 def welch_t_test(
@@ -121,7 +122,7 @@ def test_significance(
     use_scipy: bool = True,
     alpha: float = 0.05,
     n_bootstrap: int = 1000,
-) -> dict:
+) -> dict[str, Any]:
     """Test if the difference between two samples is statistically significant.
 
     This function tries to use Welch's t-test (via scipy) if available and requested,
@@ -251,7 +252,7 @@ def test_significance(
     }
 
 
-def extract_metric_scores(results_data: dict, metric_name: str) -> list[float]:
+def extract_metric_scores(results_data: dict[str, Any], metric_name: str) -> list[float]:
     """Extract all scores for a given metric from results data.
 
     Args:

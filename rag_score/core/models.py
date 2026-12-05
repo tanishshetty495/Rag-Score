@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from rag_score.core.types import EvalResult, MetricScore, RetrievedChunk, TestCase
+    from rag_score.core.types import EvalResult, MetricScore, TestCase
 
 
 @dataclass

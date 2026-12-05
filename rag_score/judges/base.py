@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+from typing import Any
 from abc import ABC, abstractmethod
 
 from pydantic import BaseModel, Field
@@ -134,7 +135,7 @@ _JSON_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL)
 _BRACE_SPAN_RE = re.compile(r"\{.*\}", re.DOTALL)
 
 
-def extract_json_object(raw: str) -> dict:
+def extract_json_object(raw: str) -> dict[str, Any]:
     """Best-effort extraction of a JSON object from raw LLM text:
     strips markdown code fences if present, then falls back to
     grabbing the first {...} span if the response has extra prose
