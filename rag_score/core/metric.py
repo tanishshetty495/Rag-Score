@@ -6,6 +6,8 @@ This module provides:
   entry-point plugin discovery, and metadata
 - register_metric: Decorator for registering metrics
 - get_metric, list_metrics: Public API for metric resolution
+
+Experimental: This API is new in v0.12+ and may change.
 """
 
 from __future__ import annotations

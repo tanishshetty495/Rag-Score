@@ -1,5 +1,7 @@
 """Internal data models for the new metric system.
 These are stdlib-only dataclasses (no pydantic) for internal use.
+
+Experimental: This API is new in v0.12+ and may change.
 """
 
 from __future__ import annotations
