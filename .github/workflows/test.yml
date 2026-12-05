@@ -47,3 +47,63 @@ jobs:
 
       - name: Run pytest
         run: pytest tests/ -v
+
+  minimal-install:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install package without extras
+        run: pip install -e .
+
+      - name: Install test tools
+        run: pip install pytest pytest-asyncio
+
+      - name: Show installed packages
+        run: pip list
+
+      - name: Run offline-capable tests
+        run: pytest tests/ -v -k "not openai and not anthropic and not langchain and not llamaindex and not sentence_transformers"
+
+  package-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install build and twine
+        run: pip install build twine
+
+      - name: Build package
+        run: python -m build
+
+      - name: Check package with twine
+        run: twine check dist/*
+
+  mypy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install package with dev dependencies
+        run: pip install -e ".[dev]"
+
+      - name: Run mypy no-regression gate
+        run: python scripts/mypy_gate.py
