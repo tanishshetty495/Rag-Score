@@ -23,6 +23,7 @@ def run_mypy() -> str:
         [sys.executable, "-m", "mypy", "--config-file", "pyproject.toml", "rag_score"],
         capture_output=True,
         text=True,
+        check=False,
         cwd=Path(__file__).parent.parent,
     )
     return result.stdout
@@ -41,9 +42,9 @@ def parse_mypy_output(output: str) -> Counter:
     for line in output.splitlines():
         line = line.rstrip()
         # Skip note lines (indented) and summary lines
-        if line.startswith(" ") or line.startswith("\t"):
+        if line.startswith((" ", "\t")):
             continue
-        if line.startswith("Found ") or line.startswith("Error:"):
+        if line.startswith(("Found ", "Error:")):
             continue
 
         match = error_pattern.match(line)

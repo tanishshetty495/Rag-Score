@@ -3,16 +3,15 @@
 import json
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 
-def run_gate(args: list[str] = None) -> subprocess.CompletedProcess:
+def run_gate(args: list[str] | None = None) -> subprocess.CompletedProcess:
     """Run the mypy gate script with given args."""
     if args is None:
         args = []
     cmd = [sys.executable, "scripts/mypy_gate.py"] + args
-    return subprocess.run(cmd, capture_output=True, text=True, cwd=Path(__file__).parent.parent)
+    return subprocess.run(cmd, check=False, capture_output=True, text=True, cwd=Path(__file__).parent.parent)
 
 
 def test_clean_tree_passes():
@@ -43,7 +42,6 @@ def test_extra_error_in_existing_file_fails():
     # We can't easily add an error to an existing file without modifying it,
     # but we can test the logic by temporarily modifying the baseline.
     # This is tested implicitly by the gate's comparison logic.
-    pass
 
 
 def test_fixed_error_shows_regenerate_message():
@@ -67,7 +65,7 @@ def test_windows_path_normalization():
     with open(baseline_path) as f:
         baseline = json.load(f)
 
-    for key in baseline.keys():
+    for key in baseline:
         assert "\\" not in key, f"Baseline key should not contain backslashes: {key}"
         # Should use forward slashes
         assert "/" in key or "::" in key, f"Baseline key should have path separator: {key}"
@@ -85,7 +83,6 @@ def test_gate_output_format():
 def test_update_baseline_flag():
     """Test that --update-baseline updates the baseline file."""
     baseline_path = Path(__file__).parent.parent / ".mypy_baseline.json"
-    original_mtime = baseline_path.stat().st_mtime
 
     result = run_gate(["--update-baseline"])
     assert result.returncode == 0
