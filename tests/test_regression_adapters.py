@@ -11,6 +11,9 @@ import asyncio
 
 import pytest
 
+# LlamaIndex adapter tests require llama-index-core optional dependency
+pytest.importorskip("llama_index.core", reason="llama-index-core optional dependency not installed")
+
 from rag_score.adapters.base import (
     CallableGeneratorAdapter,
     CallableRetrieverAdapter,

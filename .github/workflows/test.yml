@@ -69,7 +69,7 @@ jobs:
         run: pip list
 
       - name: Run offline-capable tests
-        run: pytest tests/ -v -k "not openai and not anthropic and not langchain and not llamaindex and not sentence_transformers"
+        run: pytest tests/ -q -rs
 
   package-check:
     runs-on: ubuntu-latest

@@ -5,6 +5,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+# Skip these tests in minimal environment where mypy can't find errors due to
+# ignore_missing_imports = true and missing optional dependencies
+pytest.importorskip("mypy", reason="mypy not available in minimal environment")
+
 
 def run_gate(args: list[str] | None = None) -> subprocess.CompletedProcess:
     """Run the mypy gate script with given args."""

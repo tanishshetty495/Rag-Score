@@ -12,6 +12,11 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pytest
+
+# HTML report tests require jinja2 optional dependency
+pytest.importorskip("jinja2", reason="jinja2 optional dependency not installed")
+
 from rag_score.core.runner import RunReport
 from rag_score.core.types import (
     DimRun,

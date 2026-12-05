@@ -345,6 +345,7 @@ def test_import_export_sqlite():
 
 def test_import_report_html():
     """Test imports from rag_score.report.html_report"""
+    pytest.importorskip("jinja2", reason="jinja2 optional dependency not installed")
     from rag_score.report.html_report import generate_html_report
     assert generate_html_report is not None
 
