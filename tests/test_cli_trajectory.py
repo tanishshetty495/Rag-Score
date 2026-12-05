@@ -4,10 +4,14 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from click.testing import CliRunner
 
 from rag_score.agentic.types import ToolCall
 from rag_score.cli import cli
+
+# YAML configs require PyYAML optional dependency
+yaml = pytest.importorskip("yaml", reason="PyYAML optional dependency not installed")
 
 
 def _fake_agent_runner(query: str) -> tuple[list[ToolCall], str]:

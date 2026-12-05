@@ -7,6 +7,8 @@ exist in the public modules.
 
 from __future__ import annotations
 
+import pytest
+
 
 def test_import_core_public_api():
     """Test imports from rag_score.core"""
@@ -322,6 +324,7 @@ def test_import_judges_local():
 
 def test_import_export_dataframe():
     """Test imports from rag_score.export.dataframe_export"""
+    pytest.importorskip("pandas", reason="pandas optional dependency not installed")
     from rag_score.export.dataframe_export import (
         full_report_dataframe,
         results_to_dataframe,
