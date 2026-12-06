@@ -6,10 +6,14 @@ __pycache__/
 .ruff_cache/
 .venv/
 venv/
+.venv*/
 .env
 .ragmark_cache/
 *.db
 *.sqlite
+*.log
+*.bak
+*.backup
 results*.json
 report.html
 .DS_Store
@@ -21,5 +25,7 @@ htmlcov/
 current.json
 ragscore_test/
 .venv-check/
+CDfinal/
+projectsrag-score-repodocs/
 PR*_PROMPT.md
 PR*_DESCRIPTION.md
