@@ -13,7 +13,7 @@ import pytest
 
 from rag_score.core.dataset import load_dataset
 from rag_score.core.runner import RunConfig, run_evaluation
-from rag_score.core.types import TestCase, RetrievedChunk
+from rag_score.core.types import RetrievedChunk, TestCase
 from rag_score.metrics.retrieval import PrecisionAtK, RecallAtK
 
 
