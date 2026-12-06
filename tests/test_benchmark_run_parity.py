@@ -76,10 +76,10 @@ def legacy_json_path(tmp_path: Path, sample_test_cases: list[TestCase]) -> Path:
 @pytest.fixture
 def benchmark_json_path(tmp_path: Path, sample_test_cases: list[TestCase]) -> Path:
     """Create a benchmark format JSON file."""
-    from rag_score.datasets.converters import test_case_to_benchmark_case
+    from rag_score.datasets.converters import convert_test_case_to_benchmark_case
     from rag_score.datasets.models import BenchmarkDataset
 
-    bench_cases = [test_case_to_benchmark_case(tc) for tc in sample_test_cases]
+    bench_cases = [convert_test_case_to_benchmark_case(tc) for tc in sample_test_cases]
     dataset = BenchmarkDataset(name="parity_test", version="1.0.0", cases=bench_cases)
 
     from rag_score.datasets.saver import save_benchmark_dataset
