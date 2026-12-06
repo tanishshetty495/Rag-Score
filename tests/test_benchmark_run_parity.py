@@ -165,7 +165,8 @@ class TestRunParity:
                 id="c1",
                 question="Q1?",
                 reference="A1",
-                relevant_context=["d1"],
+                expected_doc_ids=["d1"],
+                relevant_context=["passage 1"],
                 difficulty_category="easy",
                 metadata={"custom": "value", "query_type": "standard"},
             )

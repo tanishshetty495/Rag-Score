@@ -56,6 +56,8 @@ def validate_cmd(ctx: click.Context, file: Path, strict: bool) -> None:
         click.echo("\nValidation FAILED: 1 error(s)", err=True)
         ctx.exit(1)
 
+    # report is guaranteed to be not None here because load_error would have exited
+    assert report is not None
     click.echo(f"Cases: {report.case_count}")
 
     if report.errors:

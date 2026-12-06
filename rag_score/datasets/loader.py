@@ -64,7 +64,8 @@ def _convert_legacy_case(raw: dict[str, Any], index: int) -> BenchmarkCase:
     # Extract fields with aliases
     question = raw.get("question") or raw.get("task") or ""
     reference = raw.get("ground_truth_answer") or raw.get("reference") or raw.get("answer")
-    relevant_context = raw.get("expected_doc_ids") or raw.get("relevant_context") or []
+    expected_doc_ids = raw.get("expected_doc_ids") or []
+    relevant_context = raw.get("relevant_context") or []
     difficulty_category = raw.get("difficulty_category")
 
     # Collect unknown fields into metadata
@@ -91,6 +92,7 @@ def _convert_legacy_case(raw: dict[str, Any], index: int) -> BenchmarkCase:
         id=case_id,
         question=question,
         reference=reference,
+        expected_doc_ids=expected_doc_ids,
         relevant_context=relevant_context,
         difficulty_category=difficulty_category,
         metadata=metadata,
@@ -104,7 +106,8 @@ def _convert_synthesize_case(raw: dict[str, Any], index: int) -> BenchmarkCase:
 
     question = raw.get("question") or ""
     reference = raw.get("ground_truth_answer")
-    relevant_context = raw.get("expected_doc_ids") or []
+    expected_doc_ids = raw.get("expected_doc_ids") or []
+    relevant_context = raw.get("relevant_context") or []
     difficulty_category = raw.get("difficulty_category")
 
     # Collect unknown fields into metadata
@@ -114,6 +117,7 @@ def _convert_synthesize_case(raw: dict[str, Any], index: int) -> BenchmarkCase:
         "question",
         "ground_truth_answer",
         "expected_doc_ids",
+        "relevant_context",
         "difficulty_category",
         "dataset_name",
         "metadata",
@@ -129,6 +133,7 @@ def _convert_synthesize_case(raw: dict[str, Any], index: int) -> BenchmarkCase:
         id=case_id,
         question=question,
         reference=reference,
+        expected_doc_ids=expected_doc_ids,
         relevant_context=relevant_context,
         difficulty_category=difficulty_category,
         metadata=metadata,

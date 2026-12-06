@@ -56,8 +56,8 @@ _BENCHMARK_DATASET_KNOWN_FIELDS = {
 class BenchmarkCase(BaseModel):
     """A single test case in a benchmark dataset.
 
-    Fields mirror the roadmap names (question, reference, relevant_context)
-    with aliases for existing names (ground_truth_answer, expected_doc_ids).
+    Fields mirror the roadmap names (question, reference, expected_doc_ids, relevant_context)
+    with aliases for existing names (ground_truth_answer).
     Extra fields are stored in metadata for forward compatibility.
     """
 
@@ -75,11 +75,13 @@ class BenchmarkCase(BaseModel):
         serialization_alias="ground_truth_answer",
         description="Expected answer (alias: ground_truth_answer)",
     )
+    expected_doc_ids: list[str] = Field(
+        default_factory=list,
+        description="Expected document IDs for retrieval evaluation",
+    )
     relevant_context: list[str] = Field(
         default_factory=list,
-        validation_alias="expected_doc_ids",
-        serialization_alias="expected_doc_ids",
-        description="Expected document IDs (alias: expected_doc_ids)",
+        description="Relevant passage texts for generation evaluation (e.g., faithfulness)",
     )
     difficulty_category: str | None = Field(
         default=None,
@@ -118,12 +120,20 @@ class BenchmarkCase(BaseModel):
             raise ValueError("question must be non-empty")
         return v
 
+    @field_validator("expected_doc_ids")
+    @classmethod
+    def expected_doc_ids_strings(cls, v: list[str]) -> list[str]:
+        for item in v:
+            if not isinstance(item, str):
+                raise TypeError("expected_doc_ids must be a list of strings")
+        return v
+
     @field_validator("relevant_context")
     @classmethod
     def relevant_context_strings(cls, v: list[str]) -> list[str]:
         for item in v:
             if not isinstance(item, str):
-                raise TypeError("expected_doc_ids must be a list of strings")
+                raise TypeError("relevant_context must be a list of strings")
         return v
 
     @field_validator("difficulty_category")
@@ -136,7 +146,7 @@ class BenchmarkCase(BaseModel):
     def compute_hash(self) -> str:
         """Compute SHA-256 hash of the canonical case representation.
 
-        Covers: id, question, reference, relevant_context, difficulty_category, metadata.
+        Covers: id, question, reference, expected_doc_ids, relevant_context, difficulty_category, metadata.
         Cases are sorted by id at the dataset level, so file order doesn't matter.
         """
         # Use the same canonical serialization as the dataset hash
@@ -269,10 +279,18 @@ class BenchmarkDataset(BaseModel):
 
         # expected_doc_ids must be strings (redundant with validator)
         for i, case in enumerate(self.cases):
-            for j, doc_id in enumerate(case.relevant_context):
+            for j, doc_id in enumerate(case.expected_doc_ids):
                 if not isinstance(doc_id, str):
                     errors.append(
                         f"case[{i}] (id={case.id}): expected_doc_ids[{j}] must be a string, got {type(doc_id).__name__}"
+                    )
+
+        # relevant_context must be strings (redundant with validator)
+        for i, case in enumerate(self.cases):
+            for j, ctx in enumerate(case.relevant_context):
+                if not isinstance(ctx, str):
+                    errors.append(
+                        f"case[{i}] (id={case.id}): relevant_context[{j}] must be a string, got {type(ctx).__name__}"
                     )
 
         # Unknown difficulty categories (warning)

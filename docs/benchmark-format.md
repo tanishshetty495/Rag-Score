@@ -64,13 +64,15 @@ The benchmark dataset format is a versioned, self-describing format for RAG eval
 | `id` | Yes | string | Unique case identifier |
 | `question` | Yes | string | The question or task |
 | `ground_truth_answer` | No | string | Expected answer (alias: `reference`) |
-| `expected_doc_ids` | No | array[string] | Expected document IDs (alias: `relevant_context`) |
+| `expected_doc_ids` | No | array[string] | Expected document IDs for retrieval evaluation |
+| `relevant_context` | No | array[string] | Relevant passage texts for generation evaluation (e.g., faithfulness) |
 | `difficulty_category` | No | string | Difficulty category |
 | `metadata` | No | object | Extra case-level fields |
 
 **Aliases** (accepted on load, serialized as shown):
 - `ground_truth_answer` ↔ `reference`
-- `expected_doc_ids` ↔ `relevant_context`
+
+**Note**: `expected_doc_ids` (document IDs) and `relevant_context` (passage texts) are separate fields and are NOT aliases of each other.
 
 **Known difficulty categories** (unknown values allowed but produce warnings):
 - `standard`, `adversarial`, `multi_hop`, `unanswerable`
@@ -93,6 +95,7 @@ The dataset content hash is a SHA-256 of the canonical JSON representation of al
 - `question`
 - `ground_truth_answer` (if present)
 - `expected_doc_ids` (if present)
+- `relevant_context` (if present)
 - `difficulty_category` (if present)
 - `metadata` (with sorted keys)
 

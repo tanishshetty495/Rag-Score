@@ -23,6 +23,7 @@ class TestLoadBenchmarkDataset:
                     "question": "What is X?",
                     "ground_truth_answer": "Answer X",
                     "expected_doc_ids": ["doc1"],
+                    "relevant_context": ["passage 1"],
                     "difficulty_category": "easy",
                 }
             ],
@@ -37,7 +38,8 @@ class TestLoadBenchmarkDataset:
         assert dataset.cases[0].id == "case-001"
         assert dataset.cases[0].question == "What is X?"
         assert dataset.cases[0].reference == "Answer X"
-        assert dataset.cases[0].relevant_context == ["doc1"]
+        assert dataset.cases[0].expected_doc_ids == ["doc1"]
+        assert dataset.cases[0].relevant_context == ["passage 1"]
         assert dataset.cases[0].difficulty_category == "easy"
 
     def test_load_benchmark_format_yaml(self, tmp_path: Path) -> None:
@@ -88,7 +90,8 @@ class TestLoadBenchmarkDataset:
         assert dataset.cases[0].id == "case-0000"
         assert dataset.cases[0].question == "Legacy Q1?"
         assert dataset.cases[0].reference == "A1"
-        assert dataset.cases[0].relevant_context == ["d1"]
+        assert dataset.cases[0].expected_doc_ids == ["d1"]
+        assert dataset.cases[0].relevant_context == []
         assert dataset.cases[0].difficulty_category == "easy"
         assert dataset.cases[1].id == "case-0001"
         assert dataset.cases[1].question == "Legacy Q2?"
@@ -128,6 +131,7 @@ class TestLoadBenchmarkDataset:
                 "question": "Synthesized Q?",
                 "ground_truth_answer": "Synthesized A",
                 "expected_doc_ids": ["syn-doc1"],
+                "relevant_context": ["synthesized passage"],
                 "difficulty_category": "standard",
                 "metadata": {"query_type": "standard"},
             }
@@ -149,7 +153,8 @@ class TestLoadBenchmarkDataset:
         assert dataset.cases[0].id == "syn-001"
         assert dataset.cases[0].question == "Synthesized Q?"
         assert dataset.cases[0].reference == "Synthesized A"
-        assert dataset.cases[0].relevant_context == ["syn-doc1"]
+        assert dataset.cases[0].expected_doc_ids == ["syn-doc1"]
+        assert dataset.cases[0].relevant_context == ["synthesized passage"]
         assert dataset.cases[0].difficulty_category == "standard"
         assert dataset.cases[0].metadata.get("query_type") == "standard"
         assert dataset.cases[0].metadata.get("dataset_name") == "synthesized_set"

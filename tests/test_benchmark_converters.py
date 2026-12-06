@@ -20,7 +20,8 @@ class TestBenchmarkCaseToEvaluationCase:
             id="case-001",
             question="What is X?",
             reference="Answer X",
-            relevant_context=["doc1", "doc2"],
+            expected_doc_ids=["doc1", "doc2"],
+            relevant_context=["passage 1", "passage 2"],
             difficulty_category="easy",
             metadata={"source": "test"},
         )
@@ -29,7 +30,7 @@ class TestBenchmarkCaseToEvaluationCase:
 
         assert eval_case.id == "case-001"
         assert eval_case.question == "What is X?"
-        assert eval_case.contexts == ["doc1", "doc2"]
+        assert eval_case.contexts == ["doc1", "doc2"]  # expected_doc_ids -> contexts
         assert eval_case.reference == "Answer X"
         assert eval_case.metadata == {"source": "test"}
 
@@ -48,7 +49,8 @@ class TestBenchmarkCaseToEvaluationCase:
             id="c1",
             question="Q?",
             reference="A",
-            relevant_context=["d1"],
+            expected_doc_ids=["d1"],
+            relevant_context=["passage 1"],
             difficulty_category="easy",
             metadata={"k": "v"},
         )
@@ -59,7 +61,9 @@ class TestBenchmarkCaseToEvaluationCase:
         assert back.id == original.id
         assert back.question == original.question
         assert back.reference == original.reference
-        assert back.relevant_context == original.relevant_context
+        assert back.expected_doc_ids == original.expected_doc_ids
+        # relevant_context is lost in EvaluationCase (not present)
+        assert back.relevant_context == []
         # difficulty_category is lost in EvaluationCase (not present)
         assert back.difficulty_category is None
         assert back.metadata == original.metadata
@@ -71,7 +75,8 @@ class TestBenchmarkCaseToTestCase:
             id="case-001",
             question="What is X?",
             reference="Answer X",
-            relevant_context=["doc1", "doc2"],
+            expected_doc_ids=["doc1", "doc2"],
+            relevant_context=["passage 1", "passage 2"],
             difficulty_category="easy",
             metadata={"source": "test"},
         )
@@ -102,7 +107,8 @@ class TestBenchmarkCaseToTestCase:
             id="c1",
             question="Q?",
             reference="A",
-            relevant_context=["d1"],
+            expected_doc_ids=["d1"],
+            relevant_context=["passage 1"],
             difficulty_category="easy",
             metadata={"k": "v"},
         )
@@ -113,7 +119,9 @@ class TestBenchmarkCaseToTestCase:
         assert back.id == original.id
         assert back.question == original.question
         assert back.reference == original.reference
-        assert back.relevant_context == original.relevant_context
+        assert back.expected_doc_ids == original.expected_doc_ids
+        # relevant_context is not in legacy TestCase, so it's empty on round trip
+        assert back.relevant_context == []
         assert back.difficulty_category == original.difficulty_category
         assert back.metadata == original.metadata
 
@@ -133,7 +141,8 @@ class TestEvaluationCaseToBenchmarkCase:
 
         assert bench_case.id == "eval-001"
         assert bench_case.question == "What is X?"
-        assert bench_case.relevant_context == ["doc1", "doc2"]
+        assert bench_case.expected_doc_ids == ["doc1", "doc2"]
+        assert bench_case.relevant_context == []  # No passage text in EvaluationCase
         assert bench_case.reference == "Reference X"
         assert bench_case.metadata == {"source": "eval"}
         assert bench_case.difficulty_category is None
@@ -175,7 +184,8 @@ class TestTestCaseToBenchmarkCase:
         assert bench_case.id == "tc-001"
         assert bench_case.question == "What is X?"
         assert bench_case.reference == "Answer X"
-        assert bench_case.relevant_context == ["doc1", "doc2"]
+        assert bench_case.expected_doc_ids == ["doc1", "doc2"]
+        assert bench_case.relevant_context == []  # Legacy TestCase doesn't have passage text
         assert bench_case.difficulty_category == "easy"
         assert bench_case.metadata == {"source": "test"}
 

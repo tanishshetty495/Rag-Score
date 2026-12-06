@@ -38,9 +38,30 @@ class TestBenchmarkCase:
         case = BenchmarkCase(id="c1", question="Q?", ground_truth_answer="A")
         assert case.reference == "A"
 
-    def test_alias_expected_doc_ids(self) -> None:
+    def test_expected_doc_ids_separate_from_relevant_context(self) -> None:
+        """expected_doc_ids and relevant_context are separate fields, not aliases."""
+        case = BenchmarkCase(
+            id="c1",
+            question="Q?",
+            expected_doc_ids=["doc-1", "doc-2"],
+            relevant_context=["passage text 1", "passage text 2"],
+        )
+        # expected_doc_ids should be document IDs
+        assert case.expected_doc_ids == ["doc-1", "doc-2"]
+        # relevant_context should be passage texts (separate field)
+        assert case.relevant_context == ["passage text 1", "passage text 2"]
+
+    def test_expected_doc_ids_does_not_populate_relevant_context(self) -> None:
+        """Setting expected_doc_ids does not affect relevant_context (they are not aliases)."""
         case = BenchmarkCase(id="c1", question="Q?", expected_doc_ids=["d1"])
-        assert case.relevant_context == ["d1"]
+        assert case.expected_doc_ids == ["d1"]
+        assert case.relevant_context == []
+
+    def test_relevant_context_does_not_populate_expected_doc_ids(self) -> None:
+        """Setting relevant_context does not affect expected_doc_ids (they are not aliases)."""
+        case = BenchmarkCase(id="c1", question="Q?", relevant_context=["passage 1"])
+        assert case.relevant_context == ["passage 1"]
+        assert case.expected_doc_ids == []
 
     def test_extra_fields_go_to_metadata(self) -> None:
         case = BenchmarkCase(id="c1", question="Q?", unknown_field="value")
