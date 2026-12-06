@@ -28,6 +28,23 @@ ruff check rag_score/ tests/ examples/
 
 CI runs this on every PR. Fix anything it flags before requesting review; `ruff check --fix` handles most issues automatically.
 
+## Type checking
+
+```bash
+python scripts/mypy_gate.py
+```
+
+CI runs the **mypy no-regression gate** on every PR. It runs mypy with all error codes enabled and compares per-file::error_code counts against the JSON baseline in `.mypy_baseline.json`. The baseline records existing errors so they can be reduced incrementally instead of being fixed all at once. Current counts are in `.mypy_baseline.json`; do not hardcode a breakdown in the docs.
+
+**Rules:**
+
+1. **No new errors**: CI fails if you introduce a new `file::error_code` key or increase the count for an existing key.
+2. **Annotate fully**: All new functions must have type annotations on parameters and return type. Give generic containers type arguments (e.g., `dict[str, Any]`, `list[dict[str, str]]`).
+3. **Fixing errors**: If your change fixes baseline errors, the gate passes and reports the decrease. Then run `python scripts/mypy_gate.py --update-baseline` to lower the baseline. **Never** use `--update-baseline` to accept a new error.
+4. **Pinned mypy**: The mypy version is pinned in the dev dependencies (`mypy==2.4.0` in `pyproject.toml`); CI and local runs must use it.
+
+**History note**: The gate replaced a config that disabled a long list of error codes, which hid real errors. When the gate was redesigned, 8 errors were fixed and 2 more were exposed, taking the baseline from 74 to 68.
+
 ## Design principles to keep in mind
 
 These are the things a PR review will check for, so it's worth reading before you start:
