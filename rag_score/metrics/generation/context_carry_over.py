@@ -42,7 +42,7 @@ Judge whether the answer correctly resolves references to the conversation
 history above."""
 
 
-def _format_history(history: list[dict]) -> str:
+def _format_history(history: list[dict[str, str]]) -> str:
     """Format a list of {role: str, content: str} turns into a plain string."""
     lines = []
     for turn in history:

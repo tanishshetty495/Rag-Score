@@ -326,6 +326,10 @@ class TestContextCarryOverRegression:
 class TestLocalSemanticFaithfulnessRegression:
     """Golden tests for LocalSemanticFaithfulness metric."""
 
+    @pytest.fixture(autouse=True)
+    def _skip_if_no_sentence_transformers(self):
+        pytest.importorskip("sentence_transformers", reason="sentence-transformers optional dependency not installed")
+
     @pytest.mark.asyncio
     async def test_local_faithfulness_similar_scores_high(self):
         """Similar answer and context -> high score."""
@@ -406,6 +410,10 @@ class TestLocalSemanticFaithfulnessRegression:
 
 class TestLocalSemanticAnswerRelevanceRegression:
     """Golden tests for LocalSemanticAnswerRelevance metric."""
+
+    @pytest.fixture(autouse=True)
+    def _skip_if_no_sentence_transformers(self):
+        pytest.importorskip("sentence_transformers", reason="sentence-transformers optional dependency not installed")
 
     @pytest.mark.asyncio
     async def test_local_answer_relevance_relevant_scores_high(self):

@@ -8,7 +8,13 @@ at the end covers what telemetry specifically adds.
 
 from __future__ import annotations
 
+import pytest
+
 from rag_score.core.runner import RunConfig, RunReport, run_evaluation
+
+# DataFrame export requires pandas optional dependency
+pd = pytest.importorskip("pandas", reason="pandas optional dependency not installed")
+
 from rag_score.export.dataframe_export import (
     full_report_dataframe,
     results_to_dataframe,
