@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import pytest
+
 from rag_score.core.runner import RunConfig, run_evaluation
 from rag_score.core.types import DimRun
 from rag_score.metrics.generation.faithfulness import Faithfulness
 from rag_score.metrics.retrieval.precision_at_k import PrecisionAtK
+
+# HTML report requires jinja2 optional dependency
+pytest.importorskip("jinja2", reason="jinja2 optional dependency not installed")
+
 from rag_score.report.html_report import generate_html_report
 
 

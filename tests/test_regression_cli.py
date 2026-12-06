@@ -9,9 +9,13 @@ import json
 import tempfile
 from pathlib import Path
 
+import pytest
 from click.testing import CliRunner
 
 from rag_score.cli import cli
+
+# YAML configs require PyYAML optional dependency
+yaml = pytest.importorskip("yaml", reason="PyYAML optional dependency not installed")
 
 
 class TestCLIRunCommand:

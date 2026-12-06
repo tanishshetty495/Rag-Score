@@ -1,5 +1,7 @@
 """Internal data models for the new metric system.
 These are stdlib-only dataclasses (no pydantic) for internal use.
+
+Experimental: This API is new in v0.12+ and may change.
 """
 
 from __future__ import annotations
@@ -8,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from rag_score.core.types import EvalResult, MetricScore, RetrievedChunk, TestCase
+    from rag_score.core.types import EvalResult, MetricScore, TestCase
 
 
 @dataclass

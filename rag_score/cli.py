@@ -51,7 +51,7 @@ from rag_score.cache import JudgeCache
 from rag_score.core.dataset import load_dataset
 from rag_score.core.metric import get_metric, get_metric_metadata, list_metrics_with_metadata
 from rag_score.core.runner import RunConfig, run_evaluation
-from rag_score.core.types import DimRun
+from rag_score.core.types import DimRun, MetricScore
 from rag_score.export.sqlite_export import export_to_sqlite
 from rag_score.judges.base import LLMJudge
 from rag_score.metrics.base import Metric
@@ -269,7 +269,7 @@ def _build_metric(name: str, judge: LLMJudge | None, encoder_model: str | None =
 # ---------------------------------------------------------------------------
 
 
-def _summarize(scores: list, num_results: int, num_errors: int) -> dict[str, float]:
+def _summarize(scores: list[MetricScore], num_results: int, num_errors: int) -> dict[str, float]:
     by_metric: dict[str, list[float]] = {}
     for s in scores:
         by_metric.setdefault(s.metric_name, []).append(s.score_value)

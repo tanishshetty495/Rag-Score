@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from click.testing import CliRunner
 
 from rag_score.cli import cli
@@ -146,6 +147,10 @@ class TestRunCommand:
 
 
 class TestSynthesizeCommand:
+    @pytest.fixture(autouse=True)
+    def _skip_if_no_openai(self):
+        pytest.importorskip("openai", reason="openai optional dependency not installed")
+
     def test_invalid_judge_json_is_clean_error(self):
         runner = CliRunner()
         with runner.isolated_filesystem():

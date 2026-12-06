@@ -10,6 +10,7 @@ straight from a CI artifact.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from rag_score.core.runner import RunReport
 from rag_score.core.types import DimRun, TestCase
@@ -29,7 +30,7 @@ def _score_class(value: float) -> str:
     return "score-bad"
 
 
-def _build_rows(report: RunReport, test_cases: list[TestCase]) -> list[dict]:
+def _build_rows(report: RunReport, test_cases: list[TestCase]) -> list[dict[str, Any]]:
     tc_by_id = {tc.test_case_id: tc for tc in test_cases}
     scores_by_eval: dict[str, dict[str, float]] = {}
     reasoning_by_eval: dict[str, dict[str, str]] = {}
