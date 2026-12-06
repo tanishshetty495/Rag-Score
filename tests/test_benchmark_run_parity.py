@@ -13,7 +13,7 @@ import pytest
 
 from rag_score.core.dataset import load_dataset
 from rag_score.core.runner import RunConfig, run_evaluation
-from rag_score.core.types import TestCase
+from rag_score.core.types import TestCase, RetrievedChunk
 from rag_score.metrics.retrieval import PrecisionAtK, RecallAtK
 
 
@@ -23,8 +23,8 @@ class FakeRetriever:
     def __init__(self, doc_ids: list[str]) -> None:
         self._doc_ids = doc_ids
 
-    async def retrieve(self, query: str, top_k: int = 5) -> list[str]:
-        return self._doc_ids[:top_k]
+    async def retrieve(self, query: str, top_k: int = 5) -> list[RetrievedChunk]:
+        return [RetrievedChunk(doc_id=doc_id, text=f"content for {doc_id}") for doc_id in self._doc_ids[:top_k]]
 
 
 class FakeGenerator:
