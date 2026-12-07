@@ -17,6 +17,8 @@
   "rag_score/core/models.py::arg-type": 2,
   "rag_score/core/runner.py::attr-defined": 2,
   "rag_score/core/runner.py::call-arg": 1,
+  "rag_score/datasets/cli.py::union-attr": 6,
+  "rag_score/datasets/converters.py::arg-type": 1,
   "rag_score/export/dataframe_export.py::no-untyped-call": 4,
   "rag_score/export/dataframe_export.py::no-untyped-def": 5,
   "rag_score/export/html_report.py::no-untyped-def": 9,

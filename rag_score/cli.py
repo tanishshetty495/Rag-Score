@@ -52,6 +52,7 @@ from rag_score.core.dataset import load_dataset
 from rag_score.core.metric import get_metric, get_metric_metadata, list_metrics_with_metadata
 from rag_score.core.runner import RunConfig, run_evaluation
 from rag_score.core.types import DimRun, MetricScore
+from rag_score.datasets import benchmark_group
 from rag_score.export.sqlite_export import export_to_sqlite
 from rag_score.judges.base import LLMJudge
 from rag_score.metrics.base import Metric
@@ -1269,3 +1270,7 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+
+
+# Register benchmark command group
+cli.add_command(benchmark_group)

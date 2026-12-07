@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "name": "example_benchmark",
+  "version": "1.0.0",
+  "description": "Minimal example benchmark dataset",
+  "created_at": "2026-01-15T10:30:00Z",
+  "license": "MIT",
+  "tags": ["example", "rag", "qa"],
+  "metadata": {
+    "source": "manual",
+    "curator": "example"
+  },
+  "cases": [
+    {
+      "id": "case-0001",
+      "question": "What is the capital of France?",
+      "ground_truth_answer": "Paris",
+      "expected_doc_ids": ["doc-france-1", "doc-france-2"],
+      "difficulty_category": "easy",
+      "metadata": {
+        "source": "geography",
+        "query_type": "standard"
+      }
+    },
+    {
+      "id": "case-0002",
+      "question": "Explain the causes of World War I.",
+      "ground_truth_answer": "The main causes were militarism, alliances, imperialism, and nationalism, triggered by the assassination of Archduke Franz Ferdinand.",
+      "expected_doc_ids": ["doc-wwi-1", "doc-wwi-2", "doc-wwi-3"],
+      "difficulty_category": "multi_hop",
+      "metadata": {
+        "source": "history",
+        "query_type": "multi_hop"
+      }
+    },
+    {
+      "id": "case-0003",
+      "question": "Is the Riemann hypothesis proven?",
+      "ground_truth_answer": "No, the Riemann hypothesis remains an unsolved problem in mathematics.",
+      "expected_doc_ids": [],
+      "difficulty_category": "unanswerable",
+      "metadata": {
+        "source": "mathematics",
+        "query_type": "unanswerable"
+      }
+    },
+    {
+      "id": "case-0004",
+      "question": "What are the side effects of aspirin?",
+      "ground_truth_answer": "Common side effects include stomach irritation, heartburn, and increased bleeding risk.",
+      "expected_doc_ids": ["doc-med-1"],
+      "difficulty_category": "standard",
+      "metadata": {
+        "source": "medical",
+        "query_type": "standard"
+      }
+    },
+    {
+      "id": "case-0005",
+      "question": "How does a transformer model work?",
+      "ground_truth_answer": "Transformers use self-attention mechanisms to process sequences in parallel, with encoder-decoder architecture for seq2seq tasks.",
+      "expected_doc_ids": ["doc-ml-1", "doc-ml-2"],
+      "difficulty_category": "hard",
+      "metadata": {
+        "source": "machine_learning",
+        "query_type": "standard"
+      }
+    }
+  ]
+}

@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+### Added (Experimental)
+- **Benchmark dataset format** (`rag_score.datasets`) — versioned, self-describing format for RAG evaluation datasets with:
+  - Pydantic v2 models: `BenchmarkDataset`, `BenchmarkCase` with aliases for roadmap names (`reference`/`ground_truth_answer`, `relevant_context`/`expected_doc_ids`)
+  - Loader accepting three formats: benchmark format, legacy JSON/YAML list, and synthesize output
+  - Saver with deterministic key order for reproducible output
+  - Content hash (SHA-256) over case content (sorted by id, excludes dataset-level metadata)
+  - Comprehensive validation: duplicate IDs, empty questions, non-string expected_doc_ids, unknown difficulty categories (warn), empty dataset, unsupported schema_version
+  - Deterministic train/eval split with stratification by difficulty_category, seed-based, no overlap
+  - Conversion helpers to/from `EvaluationCase` and legacy `TestCase` with round-trip safety
+  - CLI commands: `rageval benchmark validate`, `info`, `split`, `convert`
+  - Integration with `load_dataset()` — `rageval run` works unchanged with benchmark files
+  - Documentation: `docs/benchmark-format.md`, `examples/benchmark_example.json`
+- All benchmark format features marked **Experimental** (API may change without notice)
+
 ## [0.12.0] - 2026-10-06
 ### Added
 - Statistical significance testing for regression detection (Feature 8):
