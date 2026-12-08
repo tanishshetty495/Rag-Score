@@ -7,6 +7,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
 from click.testing import CliRunner
 
 from rag_score.cli import cli
@@ -220,6 +221,7 @@ class TestCliRunWithTrack:
 
     def test_run_with_track_creates_record(self):
         """Run with experiment.track should create experiment record."""
+        pytest.importorskip("yaml")
         runner = CliRunner()
         with tempfile.TemporaryDirectory() as tmpdir:
             # Create test dataset
@@ -279,6 +281,7 @@ class TestCliRunWithTrack:
 
     def test_run_without_track_no_experiment_dir(self):
         """Run without experiment.track should NOT create .rageval directory."""
+        pytest.importorskip("yaml")
         runner = CliRunner()
         with tempfile.TemporaryDirectory() as tmpdir:
             dataset = [{"question": "Q1", "expected_doc_ids": ["d1"]}]
@@ -325,6 +328,7 @@ class TestCliRunFailedWithTrack:
 
     def test_run_failed_writes_record(self):
         """Failed run with tracking should write record with status failed."""
+        pytest.importorskip("yaml")
         runner = CliRunner()
         with tempfile.TemporaryDirectory() as tmpdir:
             config = {
