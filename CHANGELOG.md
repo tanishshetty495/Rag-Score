@@ -17,6 +17,20 @@ All notable changes to this project are documented here.
   - Integration with `load_dataset()` — `rageval run` works unchanged with benchmark files
   - Documentation: `docs/benchmark-format.md`, `examples/benchmark_example.json`
 - All benchmark format features marked **Experimental** (API may change without notice)
+- **Experiment run tracking** (`rag_score.experiments`) — record what was run, with what, and what came out:
+  - `RunRecord` (Pydantic v2): complete run snapshot with schema_version, run_id, project_name, timestamps, status, duration, environment, dataset info (name, version, case count, content hash), config snapshot (secrets redacted), metrics, judge info, aggregates (mean, scored_count, error_count), performance (latency mean/p50/p95, tokens, cost, retries), notes, tags
+  - **Secret redaction**: key-based (whole-word after splitting on _, -, ., camelCase; matches api_key, access_token, password, secret, authorization, credential, case-insensitive), value-pattern-based (sk-..., sk-ant-..., ghp_..., AKIA..., Bearer ..., user:pass@host in URLs), with allow-list for harmless keys (max_tokens, total_tokens, tokens_used, prompt_tokens, completion_tokens, top_k, etc.). Never stores resolved env-var values. Error messages redacted and truncated.
+  - **Privacy**: dataset path stored as filename only; no hostname/username in environment; no base_url in judge info; environment is a typed model not dict[str,str]
+  - **Run IDs**: filesystem-safe UTC timestamp + short random suffix; user-provided IDs validated (no path separators, "..", Windows reserved names, colons; length cap; safe chars)
+  - **Storage**: plain-file store at `.rageval/runs/<run_id>/` with atomic writes (temp dir → rename), exclusive directory creation (mkdir without exist_ok), no partial directories on failure, deterministic JSON (sorted keys, explicit nulls). Configurable via `experiment.dir` or `--dir` flag. `.rageval/` added to `.gitignore`
+  - **Opt-in integration**: `experiment.track: true` in config or `experiment:` section; `rageval run` records only when asked; failed runs still write a record with status failed and redacted error; Ctrl+C records failed with "interrupted"; experiment tracking errors never break the run (warn only)
+  - **Dataset info**: benchmark files use name, version, compute_hash(); legacy files use filename, version "0.0.0", marked inferred, hash via same canonical path
+  - **Math**: errored cases excluded from mean, counted in error_count; latency = retrieval_latency_ms + generation_latency_ms from EvalResult; nearest-rank percentiles; empty inputs give null; cost/tokens null when telemetry disabled, estimated values marked
+  - **Python API**: `ExperimentStore` (create, save, load, list), `RunRecord`, `build_run_record()` helper
+  - **CLI**: `rageval runs list` (id, project, date, dataset, status, headline metrics; --project, --limit, --json), `rageval runs show <run_id>` (full readable summary; --json). Corrupt/partial directories skipped with warning. Unknown run_id gives clear error (exit 1). Newer schema_version warned.
+  - **Compatibility**: existing result JSON copied into run directory; `rageval compare` and `rageval gate` continue to work unchanged
+  - Documentation: `docs/experiment-tracking.md` marked Experimental with sample run.json containing no real-looking secrets
+  - All experiment tracking features marked **Experimental** (API may change without notice)
 
 ## [0.12.0] - 2026-10-06
 ### Added

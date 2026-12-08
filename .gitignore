@@ -9,6 +9,7 @@ venv/
 .venv*/
 .env
 .ragmark_cache/
+.rageval/
 *.db
 *.sqlite
 *.log

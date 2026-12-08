@@ -21,6 +21,8 @@ import importlib
 import json
 import statistics
 import sys
+import warnings
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -50,9 +52,14 @@ from rag_score.agentic.types import load_trajectory_dataset
 from rag_score.cache import JudgeCache
 from rag_score.core.dataset import load_dataset
 from rag_score.core.metric import get_metric, get_metric_metadata, list_metrics_with_metadata
-from rag_score.core.runner import RunConfig, run_evaluation
+from rag_score.core.runner import RunConfig, RunReport, run_evaluation
 from rag_score.core.types import DimRun, MetricScore
 from rag_score.datasets import benchmark_group
+from rag_score.experiments import (
+    ExperimentStore,
+    RunDirectoryExistsError,
+    build_run_record,
+)
 from rag_score.export.sqlite_export import export_to_sqlite
 from rag_score.judges.base import LLMJudge
 from rag_score.metrics.base import Metric
@@ -337,7 +344,11 @@ def run(config_path: str) -> None:
     if missing:
         raise click.ClickException(f"Config is missing required field(s): {', '.join(missing)}")
 
-    test_cases = load_dataset(config["dataset"])
+    # Load dataset (may be BenchmarkDataset or legacy list)
+    dataset = load_dataset(config["dataset"])
+    test_cases = dataset.cases if hasattr(dataset, "cases") else dataset
+    dataset_path = config["dataset"]
+
     retriever = _resolve_retriever(config["retriever"])
     generator = _resolve_generator(config["generator"])
     judge = _build_judge(config.get("judge"))
@@ -359,15 +370,36 @@ def run(config_path: str) -> None:
             }
         telemetry_config = TelemetryConfig(**kwargs)
 
+    # Handle experiment tracking config
+    experiment_config = config.get("experiment", {})
+    track_experiment = experiment_config.get("track", False)
+    experiment_project = experiment_config.get("project_name", config.get("project_name", "default"))
+    experiment_notes = experiment_config.get("notes")
+    experiment_tags = experiment_config.get("tags", [])
+    experiment_dir = experiment_config.get("dir")
+
+    # Validate experiment config if present
+    if "experiment" in config and not isinstance(experiment_config, dict):
+        raise click.ClickException("'experiment' config section must be a dictionary")
+
     run_config = RunConfig(
         run_id=f"run-{Path(config_path).stem}",
-        project_name=config.get("project_name", "default"),
+        project_name=experiment_project,
         top_k=config.get("top_k", 5),
         max_concurrency=config.get("max_concurrency", 8),
         telemetry=telemetry_config,
     )
 
+    # Prepare for experiment tracking
+    start_time = datetime.now(timezone.utc)
+    experiment_store: ExperimentStore | None = None
+    if track_experiment:
+        experiment_store = ExperimentStore(base_path=experiment_dir)
+
     click.echo(f"Running {len(test_cases)} test cases with {len(metrics)} metrics...")
+    report: RunReport | None = None
+    error_message: str | None = None
+    status = "completed"
     try:
         with click.progressbar(length=len(test_cases), label="Evaluating") as bar:
             report = asyncio.run(
@@ -380,14 +412,44 @@ def run(config_path: str) -> None:
                     on_progress=lambda: bar.update(1),
                 )
             )
+    except KeyboardInterrupt:
+        error_message = "interrupted"
+        status = "failed"
+        click.echo("\nRun interrupted.")
     except Exception as e:  # noqa: BLE001 - intentionally broad, see comment below
         # A metric raising (e.g. a local ML model failing to download,
         # no network for an API judge) isn't isolated per-test-case the
         # way retrieval/generation failures are - it aborts the whole
         # run. Surface it as a clean error here rather than a raw
         # traceback through library internals.
+        error_message = f"{type(e).__name__}: {e}"
+        status = "failed"
+        if track_experiment and experiment_store is not None:
+            # Still write a failed record before raising
+            end_time = datetime.now(timezone.utc)
+            record = build_run_record(
+                report=RunReport(run_id=run_config.run_id, results=[], scores=[]),
+                run_config=run_config,
+                test_cases=test_cases,
+                dataset=dataset,
+                dataset_path=dataset_path,
+                metrics=metrics,
+                judge=judge,
+                raw_config=config,
+                start_time=start_time,
+                end_time=end_time,
+                status="failed",
+                error_message=error_message,
+                notes=experiment_notes,
+                tags=experiment_tags,
+            )
+            try:
+                experiment_store.save(record)
+            except (RunDirectoryExistsError, OSError) as e:
+                # Never fail the run because of experiment tracking issues
+                warnings.warn(f"Failed to write experiment record for failed run: {e}", RuntimeWarning)
         raise click.ClickException(
-            f"Evaluation failed: {type(e).__name__}: {e}\n\n"
+            f"Evaluation failed: {error_message}\n\n"
             f"If this is a local ML metric (local_faithfulness, "
             f"local_answer_relevance), the model may need to download on "
             f"first use - check your internet connection, or pre-download "
@@ -395,11 +457,13 @@ def run(config_path: str) -> None:
             f"SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')\""
         ) from None
 
-    num_errors = sum(1 for r in report.results if r.error is not None)
-    summary = _summarize(report.scores, len(report.results), num_errors)
+    end_time = datetime.now(timezone.utc)
 
-    _print_summary(summary, len(report.results), num_errors)
-    _write_github_step_summary(summary, len(report.results), num_errors)
+    num_errors = sum(1 for r in report.results if r.error is not None) if report else 0
+    summary = _summarize(report.scores, len(report.results), num_errors) if report else {}
+
+    _print_summary(summary, len(report.results) if report else 0, num_errors)
+    _write_github_step_summary(summary, len(report.results) if report else 0, num_errors)
 
     # Print cache effectiveness if caching was enabled
     if judge is not None and hasattr(judge, "cache") and judge.cache is not None:
@@ -411,20 +475,54 @@ def run(config_path: str) -> None:
         else:
             click.echo("Judge cache: 0 hits, 0 misses (0% hit rate)")
 
+    # Write experiment record if tracking enabled
+    if track_experiment and experiment_store is not None and report is not None:
+        record = build_run_record(
+            report=report,
+            run_config=run_config,
+            test_cases=test_cases,
+            dataset=dataset,
+            dataset_path=dataset_path,
+            metrics=metrics,
+            judge=judge,
+            raw_config=config,
+            start_time=start_time,
+            end_time=end_time,
+            status=status,
+            error_message=error_message,
+            notes=experiment_notes,
+            tags=experiment_tags,
+        )
+        try:
+            # Build results JSON for compatibility with compare/gate
+            results_json = {
+                "run_id": report.run_id,
+                "summary": summary,
+                "results": [r.model_dump(mode="json") for r in report.results],
+                "scores": [s.model_dump(mode="json") for s in report.scores],
+            }
+            experiment_store.save(record, results_json)
+            click.echo(f"\nExperiment tracked: {record.run_id}")
+        except RunDirectoryExistsError:
+            warnings.warn(f"Experiment run ID collision: {record.run_id}", RuntimeWarning)
+        except OSError as e:
+            # Never fail the run because of experiment tracking issues
+            warnings.warn(f"Failed to write experiment record: {e}", RuntimeWarning)
+
     output_path = config.get("output")
     if output_path:
         payload = {
-            "run_id": report.run_id,
+            "run_id": report.run_id if report else run_config.run_id,
             "summary": summary,
-            "results": [r.model_dump(mode="json") for r in report.results],
-            "scores": [s.model_dump(mode="json") for s in report.scores],
+            "results": [r.model_dump(mode="json") for r in report.results] if report else [],
+            "scores": [s.model_dump(mode="json") for s in report.scores] if report else [],
         }
         Path(output_path).write_text(json.dumps(payload, indent=2), encoding="utf-8")
         click.echo(f"\nFull results written to {output_path}")
 
     needs_dim_run = config.get("sqlite_output") or config.get("html_output")
     dim_run = None
-    if needs_dim_run:
+    if needs_dim_run and report:
         dim_run = DimRun(
             run_id=report.run_id,
             project_name=run_config.project_name,
@@ -435,12 +533,12 @@ def run(config_path: str) -> None:
         )
 
     sqlite_output = config.get("sqlite_output")
-    if sqlite_output:
+    if sqlite_output and dim_run and report:
         export_to_sqlite(sqlite_output, dim_run, test_cases, report)
         click.echo(f"Run appended to SQLite star schema at {sqlite_output}")
 
     html_output = config.get("html_output")
-    if html_output:
+    if html_output and dim_run and report:
         written = generate_html_report(html_output, dim_run, test_cases, report)
         click.echo(f"HTML report written to {written}")
 
@@ -1048,7 +1146,7 @@ def gate(
         click.echo("No quality gates configured. Exiting with status 0.")
         if output:
             Path(output).write_text("No quality gates configured.\n", encoding="utf-8")
-        return None  # exit code 0 implicitly
+        return  # exit code 0 implicitly
 
     # Prepare table rows
     rows = []
@@ -1064,8 +1162,10 @@ def gate(
         passed: bool,
     ):
         nonlocal all_passed
+        print(f"DEBUG add_row: metric={metric}, passed={passed}, all_passed before={all_passed}", file=sys.stderr)
         if not passed:
             all_passed = False
+        print(f"DEBUG add_row: all_passed after={all_passed}", file=sys.stderr)
         # Format values
         current_str = f"{current_val:.3f}" if current_val is not None else "N/A"
         if rule_type == "min_score":
@@ -1257,11 +1357,157 @@ def gate(
     else:
         click.echo(table)
 
-    # Exit with appropriate code (Click will convert return value to exit code)
-    # We need to return 2 if any gate failed, 0 if all passed
+    # Exit with appropriate code
+    # We need to exit 2 if any gate failed, 0 if all passed
     if not all_passed:
-        return 2
-    return 0
+        sys.exit(2)
+    sys.exit(0)
+
+
+# ---------------------------------------------------------------------------
+# Experiment runs commands
+# ---------------------------------------------------------------------------
+
+
+@cli.group(name="runs")
+def runs_group() -> None:
+    """Manage tracked experiment runs."""
+
+
+@runs_group.command(name="list")
+@click.option(
+    "--project", "-p", "project_name", help="Filter runs by project name."
+)
+@click.option(
+    "--limit", "-l", type=int, help="Maximum number of runs to show."
+)
+@click.option(
+    "--dir", "store_dir", type=click.Path(file_okay=False), help="Experiment store directory."
+)
+@click.option(
+    "--json", "output_json", is_flag=True, help="Output as JSON instead of table."
+)
+def runs_list(
+    project_name: str | None,
+    limit: int | None,
+    store_dir: str | None,
+    output_json: bool,
+) -> None:
+    """List tracked experiment runs, newest first."""
+    store = ExperimentStore(base_path=store_dir) if store_dir else ExperimentStore()
+    runs = store.list(project_name=project_name, limit=limit)
+
+    if output_json:
+        click.echo(json.dumps([r.model_dump(mode="json") for r in runs], indent=2))
+        return
+
+    if not runs:
+        click.echo("No runs found.")
+        return
+
+    # Table output
+    click.echo(f"{'Run ID'.ljust(30)} {'Project'.ljust(20)} {'Date'.ljust(20)} {'Dataset'.ljust(20)} {'Status'.ljust(10)} {'Metrics'}")
+    click.echo("-" * 120)
+    for r in runs:
+        date_str = r.created_at.strftime("%Y-%m-%d %H:%M:%S")
+        dataset_str = r.dataset.name[:18] if len(r.dataset.name) > 18 else r.dataset.name
+        metrics_str = ", ".join(r.aggregates.keys())
+        if len(metrics_str) > 40:
+            metrics_str = metrics_str[:37] + "..."
+        click.echo(
+            f"{r.run_id.ljust(30)} {r.project_name.ljust(20)} {date_str.ljust(20)} "
+            f"{dataset_str.ljust(20)} {r.status.ljust(10)} {metrics_str}"
+        )
+
+
+@runs_group.command(name="show")
+@click.argument("run_id")
+@click.option(
+    "--dir", "store_dir", type=click.Path(file_okay=False), help="Experiment store directory."
+)
+@click.option(
+    "--json", "output_json", is_flag=True, help="Output full record as JSON."
+)
+def runs_show(
+    run_id: str,
+    store_dir: str | None,
+    output_json: bool,
+) -> None:
+    """Show details of a tracked experiment run."""
+    store = ExperimentStore(base_path=store_dir) if store_dir else ExperimentStore()
+
+    try:
+        record = store.load(run_id)
+    except FileNotFoundError:
+        raise click.ClickException(f"Run not found: {run_id}") from None
+    except (json.JSONDecodeError, ValueError) as e:
+        raise click.ClickException(f"Failed to load run {run_id}: {e}") from None
+
+    # Check schema version
+    if record.schema_version > 1:
+        click.echo(
+            f"Warning: This run uses schema version {record.schema_version} "
+            f"which is newer than the current version (1). Some fields may not be displayed.",
+            err=True,
+        )
+
+    if output_json:
+        click.echo(json.dumps(record.model_dump(mode="json"), indent=2))
+        return
+
+    # Human-readable summary
+    click.echo(f"Run ID:       {record.run_id}")
+    click.echo(f"Project:      {record.project_name}")
+    click.echo(f"Status:       {record.status}")
+    click.echo(f"Created:      {record.created_at.isoformat()}")
+    click.echo(f"Duration:     {record.duration_seconds:.1f}s" if record.duration_seconds else "Duration:     unknown")
+    click.echo(f"Dataset:      {record.dataset.name} (v{record.dataset.version})")
+    click.echo(f"  Cases:      {record.dataset.case_count}")
+    click.echo(f"  Hash:       {record.dataset.content_hash[:16]}...")
+    click.echo(f"  Path:       {record.dataset.path}")
+    click.echo(f"  Inferred:   {record.dataset.inferred}")
+    click.echo("Environment:")
+    click.echo(f"  rag-score:  {record.environment.rag_score_version}")
+    click.echo(f"  Python:     {record.environment.python_version}")
+    click.echo(f"  Platform:   {record.environment.platform}")
+    if record.environment.git_commit:
+        click.echo(f"  Git commit: {record.environment.git_commit}")
+    if record.judge_info:
+        click.echo(f"Judge:        {record.judge_info.provider} / {record.judge_info.model}")
+    if record.seed is not None:
+        click.echo(f"Seed:         {record.seed}")
+    if record.notes:
+        click.echo(f"Notes:        {record.notes}")
+    if record.tags:
+        click.echo(f"Tags:         {', '.join(record.tags)}")
+
+    click.echo("\nMetrics:")
+    for metric_name, agg in record.aggregates.items():
+        mean_str = f"{agg.mean:.3f}" if agg.mean is not None else "N/A"
+        click.echo(f"  {metric_name}: mean={mean_str}, scored={agg.scored_count}, errors={agg.error_count}")
+
+    perf = record.performance
+    click.echo("\nPerformance:")
+    if perf.latency_mean_ms is not None:
+        click.echo(f"  Latency:  mean={perf.latency_mean_ms:.0f}ms, p50={perf.latency_p50_ms:.0f}ms, p95={perf.latency_p95_ms:.0f}ms")
+    else:
+        click.echo("  Latency:  N/A")
+    if perf.total_tokens is not None:
+        click.echo(f"  Tokens:   {perf.total_tokens:,} ({'estimated' if perf.total_tokens_estimated else 'measured'})")
+    else:
+        click.echo("  Tokens:   N/A")
+    if perf.total_cost_usd is not None:
+        click.echo(f"  Cost:     ${perf.total_cost_usd:.4f} ({'estimated' if perf.total_cost_estimated else 'measured'})")
+    else:
+        click.echo("  Cost:     N/A")
+    click.echo(f"  Retries:  {perf.total_retries}")
+
+    # Config snapshot (truncated for readability)
+    click.echo("\nConfig (redacted):")
+    config_str = json.dumps(record.config_snapshot, indent=2)
+    if len(config_str) > 2000:
+        config_str = config_str[:2000] + "\n... [truncated]"
+    click.echo(config_str)
 
 
 def main() -> None:
@@ -1274,3 +1520,5 @@ if __name__ == "__main__":
 
 # Register benchmark command group
 cli.add_command(benchmark_group)
+# Register runs command group
+cli.add_command(runs_group)

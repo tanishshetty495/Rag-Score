@@ -34,6 +34,7 @@ nav:
   - CI/CD Integration: ci-cd-integration.md
   - Framework adapters: adapters.md
   - Agentic trajectory evaluation: agentic.md
+  - Experiment tracking: experiment-tracking.md
   - API reference: api-reference.md
 
 plugins:
