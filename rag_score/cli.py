@@ -416,6 +416,30 @@ def run(config_path: str) -> None:
         error_message = "interrupted"
         status = "failed"
         click.echo("\nRun interrupted.")
+        # Write experiment record if tracking enabled
+        if track_experiment and experiment_store is not None:
+            end_time = datetime.now(timezone.utc)
+            record = build_run_record(
+                report=RunReport(run_id=run_config.run_id, results=[], scores=[]),
+                run_config=run_config,
+                test_cases=test_cases,
+                dataset=dataset,
+                dataset_path=dataset_path,
+                metrics=metrics,
+                judge=judge,
+                raw_config=config,
+                start_time=start_time,
+                end_time=end_time,
+                status="failed",
+                error_message=error_message,
+                notes=experiment_notes,
+                tags=experiment_tags,
+            )
+            try:
+                experiment_store.save(record)
+            except (RunDirectoryExistsError, OSError) as e:
+                warnings.warn(f"Failed to write experiment record for failed run: {e}", RuntimeWarning)
+        raise click.ClickException(f"Evaluation failed: {error_message}") from None
     except Exception as e:  # noqa: BLE001 - intentionally broad, see comment below
         # A metric raising (e.g. a local ML model failing to download,
         # no network for an API judge) isn't isolated per-test-case the
@@ -504,10 +528,10 @@ def run(config_path: str) -> None:
             experiment_store.save(record, results_json)
             click.echo(f"\nExperiment tracked: {record.run_id}")
         except RunDirectoryExistsError:
-            warnings.warn(f"Experiment run ID collision: {record.run_id}", RuntimeWarning)
+            click.echo(f"Warning: Experiment run ID collision: {record.run_id}", err=True)
         except OSError as e:
             # Never fail the run because of experiment tracking issues
-            warnings.warn(f"Failed to write experiment record: {e}", RuntimeWarning)
+            click.echo(f"Warning: Failed to write experiment record: {e}", err=True)
 
     output_path = config.get("output")
     if output_path:

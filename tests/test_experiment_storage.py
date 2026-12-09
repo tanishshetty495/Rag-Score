@@ -47,14 +47,14 @@ class TestExperimentStoreAtomicWrites:
     def test_save_creates_directory_and_files(self):
         """Save should create run directory with run.json and results.json."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            # base_path IS the runs directory
+            # base_path is the parent; .rageval/runs is appended automatically
             store = ExperimentStore(base_path=tmpdir)
             record = _make_record("20261207-143022-a1b2")
             results = {"run_id": "20261207-143022-a1b2", "results": []}
 
             store.save(record, results)
 
-            run_dir = Path(tmpdir) / "20261207-143022-a1b2"
+            run_dir = Path(tmpdir) / ".rageval" / "runs" / "20261207-143022-a1b2"
             assert run_dir.is_dir()
             assert (run_dir / "run.json").exists()
             assert (run_dir / "results.json").exists()
@@ -82,7 +82,7 @@ class TestExperimentStoreAtomicWrites:
             record = _make_record("20261207-143022-a1b2")
             store.save(record, None)
 
-            run_path = Path(tmpdir) / "20261207-143022-a1b2" / "run.json"
+            run_path = Path(tmpdir) / ".rageval" / "runs" / "20261207-143022-a1b2" / "run.json"
             content = run_path.read_text(encoding="utf-8")
 
             # Should have sorted keys (check a few known keys appear in order)
@@ -115,7 +115,7 @@ class TestExperimentStoreCollisionDetection:
             record = _make_record("20261207-143022-a1b2")
 
             # Simulate concurrent creation by pre-creating the directory
-            run_dir = Path(tmpdir) / "20261207-143022-a1b2"
+            run_dir = Path(tmpdir) / ".rageval" / "runs" / "20261207-143022-a1b2"
             run_dir.mkdir(parents=True, exist_ok=True)
             (run_dir / "run.json").write_text("{}")
 
@@ -150,7 +150,7 @@ class TestExperimentStoreLoad:
         """Corrupt JSON should raise ValueError with helpful message."""
         with tempfile.TemporaryDirectory() as tmpdir:
             store = ExperimentStore(base_path=tmpdir)
-            run_dir = Path(tmpdir) / "bad-run"
+            run_dir = Path(tmpdir) / ".rageval" / "runs" / "bad-run"
             run_dir.mkdir(parents=True)
             (run_dir / "run.json").write_text("{ not valid json }")
 
