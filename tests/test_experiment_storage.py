@@ -47,14 +47,14 @@ class TestExperimentStoreAtomicWrites:
     def test_save_creates_directory_and_files(self):
         """Save should create run directory with run.json and results.json."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            # base_path is the parent; .rageval/runs is appended automatically
+            # base_path IS the runs directory
             store = ExperimentStore(base_path=tmpdir)
             record = _make_record("20261207-143022-a1b2")
             results = {"run_id": "20261207-143022-a1b2", "results": []}
 
             store.save(record, results)
 
-            run_dir = Path(tmpdir) / ".rageval" / "runs" / "20261207-143022-a1b2"
+            run_dir = Path(tmpdir) / "20261207-143022-a1b2"
             assert run_dir.is_dir()
             assert (run_dir / "run.json").exists()
             assert (run_dir / "results.json").exists()
@@ -82,7 +82,7 @@ class TestExperimentStoreAtomicWrites:
             record = _make_record("20261207-143022-a1b2")
             store.save(record, None)
 
-            run_path = Path(tmpdir) / ".rageval" / "runs" / "20261207-143022-a1b2" / "run.json"
+            run_path = Path(tmpdir) / "20261207-143022-a1b2" / "run.json"
             content = run_path.read_text(encoding="utf-8")
 
             # Should have sorted keys (check a few known keys appear in order)
@@ -115,7 +115,7 @@ class TestExperimentStoreCollisionDetection:
             record = _make_record("20261207-143022-a1b2")
 
             # Simulate concurrent creation by pre-creating the directory
-            run_dir = Path(tmpdir) / ".rageval" / "runs" / "20261207-143022-a1b2"
+            run_dir = Path(tmpdir) / "20261207-143022-a1b2"
             run_dir.mkdir(parents=True, exist_ok=True)
             (run_dir / "run.json").write_text("{}")
 
@@ -150,7 +150,7 @@ class TestExperimentStoreLoad:
         """Corrupt JSON should raise ValueError with helpful message."""
         with tempfile.TemporaryDirectory() as tmpdir:
             store = ExperimentStore(base_path=tmpdir)
-            run_dir = Path(tmpdir) / ".rageval" / "runs" / "bad-run"
+            run_dir = Path(tmpdir) / "bad-run"
             run_dir.mkdir(parents=True)
             (run_dir / "run.json").write_text("{ not valid json }")
 
@@ -320,5 +320,52 @@ class TestExperimentStoreDefaultPath:
                 os.chdir(tmpdir)
                 store = ExperimentStore()
                 assert store.base_path == Path(tmpdir) / ".rageval" / "runs"
+            finally:
+                os.chdir(old_cwd)
+
+    def test_custom_path_used_directly(self):
+        """Custom base_path should be used directly as the runs directory (no .rageval/runs appended)."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            custom_dir = Path(tmpdir) / "my_custom_runs"
+            store = ExperimentStore(base_path=custom_dir)
+            record = _make_record("20261207-143022-a1b2")
+            store.save(record, None)
+
+            # Run should be directly under custom_dir, not custom_dir/.rageval/runs
+            run_dir = custom_dir / "20261207-143022-a1b2"
+            assert run_dir.is_dir()
+            assert (run_dir / "run.json").exists()
+
+            # Load and list should work with same store
+            loaded = store.load("20261207-143022-a1b2")
+            assert loaded.run_id == "20261207-143022-a1b2"
+
+            runs = store.list()
+            assert len(runs) == 1
+            assert runs[0].run_id == "20261207-143022-a1b2"
+
+    def test_default_path_roundtrip(self):
+        """Default path (relative to cwd) should work for save, load, list, show."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            import os
+            old_cwd = os.getcwd()
+            try:
+                os.chdir(tmpdir)
+                store = ExperimentStore()
+                record = _make_record("20261207-143022-a1b2")
+                store.save(record, None)
+
+                # Run should be under .rageval/runs relative to cwd
+                run_dir = Path(tmpdir) / ".rageval" / "runs" / "20261207-143022-a1b2"
+                assert run_dir.is_dir()
+                assert (run_dir / "run.json").exists()
+
+                # Load and list should work with default store
+                loaded = store.load("20261207-143022-a1b2")
+                assert loaded.run_id == "20261207-143022-a1b2"
+
+                runs = store.list()
+                assert len(runs) == 1
+                assert runs[0].run_id == "20261207-143022-a1b2"
             finally:
                 os.chdir(old_cwd)

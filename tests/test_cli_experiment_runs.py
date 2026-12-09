@@ -270,9 +270,10 @@ class TestCliRunWithTrack:
 
             assert result.exit_code == 0, f"Output: {result.output}"
 
-            # Check that experiment record was created in specified location
-            runs_dir = Path(tmpdir) / ".rageval" / "runs"
-            run_dirs = list(runs_dir.iterdir())
+            # Check that experiment record was created in specified location (custom dir used directly)
+            runs_dir = Path(tmpdir)
+            # Find run directory (named like run-<config_stem> or timestamp-based)
+            run_dirs = [d for d in runs_dir.iterdir() if d.is_dir() and (d / "run.json").exists()]
             assert len(run_dirs) == 1
             run_dir = run_dirs[0]
             assert (run_dir / "run.json").exists()
@@ -353,9 +354,9 @@ class TestCliRunFailedWithTrack:
 
             assert result.exit_code != 0  # Run failed
 
-            # Check that experiment record was created with failed status
-            runs_dir = Path(tmpdir) / ".rageval" / "runs"
-            run_dirs = list(runs_dir.iterdir())
+            # Check that experiment record was created with failed status (custom dir used directly)
+            runs_dir = Path(tmpdir)
+            run_dirs = [d for d in runs_dir.iterdir() if d.is_dir() and (d / "run.json").exists()]
             assert len(run_dirs) == 1
             run_dir = run_dirs[0]
             run_json = json.loads((run_dir / "run.json").read_text())
@@ -514,8 +515,8 @@ class TestCliRunsShowValidation:
             # Try path traversal - should not read anything
             result = runner.invoke(cli, ["runs", "show", "../../etc/passwd", "--dir", tmpdir])
             assert result.exit_code == 1
-            # Valid run should still exist (now in .rageval/runs subdirectory)
-            assert (Path(tmpdir) / ".rageval" / "runs" / "20261207-143022-a1b2" / "run.json").exists()
+            # Valid run should still exist (custom dir used directly)
+            assert (Path(tmpdir) / "20261207-143022-a1b2" / "run.json").exists()
 
     def test_show_rejects_symlink_outside_store(self):
         """Show with symlink pointing outside store should be rejected by validation."""
@@ -663,9 +664,9 @@ class TestEnvVarSecretIntegration:
 
             assert result.exit_code == 0, f"Output: {result.output}"
 
-            # Find the run directory
-            runs_dir = tmpdir / ".rageval" / "runs"
-            run_dirs = list(runs_dir.iterdir())
+            # Find the run directory (custom dir used directly)
+            runs_dir = tmpdir
+            run_dirs = [d for d in runs_dir.iterdir() if d.is_dir() and (d / "run.json").exists()]
             assert len(run_dirs) == 1
             run_dir = run_dirs[0]
 
@@ -895,9 +896,9 @@ class TestFailurePathTracking:
 
             assert result.exit_code != 0  # Non-zero exit code
 
-            # Check that experiment record was created with failed status
-            runs_dir = tmpdir / ".rageval" / "runs"
-            run_dirs = list(runs_dir.iterdir())
+            # Check that experiment record was created with failed status (custom dir used directly)
+            runs_dir = tmpdir
+            run_dirs = [d for d in runs_dir.iterdir() if d.is_dir() and (d / "run.json").exists()]
             assert len(run_dirs) == 1
             run_dir = run_dirs[0]
 
@@ -939,9 +940,9 @@ class TestFailurePathTracking:
             assert result.exit_code != 0  # Non-zero exit code
             assert "interrupted" in result.output.lower() or "interrupted" in result.output
 
-            # Check that experiment record was created with failed status
-            runs_dir = tmpdir / ".rageval" / "runs"
-            run_dirs = list(runs_dir.iterdir())
+            # Check that experiment record was created with failed status (custom dir used directly)
+            runs_dir = tmpdir
+            run_dirs = [d for d in runs_dir.iterdir() if d.is_dir() and (d / "run.json").exists()]
             assert len(run_dirs) == 1
             run_dir = run_dirs[0]
 
@@ -1023,8 +1024,8 @@ class TestCompareGateFromRunDirectory:
             store.save(record_b, results_b)
 
             # Compare using paths to results.json inside run directories
-            # Runs are now in .rageval/runs/ subdirectory
-            result = runner.invoke(cli, ["compare", str(tmpdir / ".rageval" / "runs" / "run-a" / "results.json"), str(tmpdir / ".rageval" / "runs" / "run-b" / "results.json")])
+            # Custom dir used directly (no .rageval/runs appended)
+            result = runner.invoke(cli, ["compare", str(tmpdir / "run-a" / "results.json"), str(tmpdir / "run-b" / "results.json")])
             assert result.exit_code == 0
             assert "precision_at_5" in result.output
             assert "0.80" in result.output
@@ -1096,12 +1097,12 @@ class TestCompareGateFromRunDirectory:
         store.save(baseline_record, baseline)
 
         # Gate using paths to results.json inside run directories
-        # Runs are now in .rageval/runs/ subdirectory
-        result = runner.invoke(cli, ["gate", str(tmpdir / ".rageval" / "runs" / "run-a" / "results.json"), str(tmpdir / ".rageval" / "runs" / "baseline" / "results.json"), "--min-score", "precision_at_5=0.7"])
+        # Custom dir used directly (no .rageval/runs appended)
+        result = runner.invoke(cli, ["gate", str(tmpdir / "run-a" / "results.json"), str(tmpdir / "baseline" / "results.json"), "--min-score", "precision_at_5=0.7"])
         assert result.exit_code == 0
         assert "PASS" in result.output
 
-        result = runner.invoke(cli, ["gate", str(tmpdir / ".rageval" / "runs" / "run-a" / "results.json"), str(tmpdir / ".rageval" / "runs" / "baseline" / "results.json"), "--min-score", "precision_at_5=0.9"])
+        result = runner.invoke(cli, ["gate", str(tmpdir / "run-a" / "results.json"), str(tmpdir / "baseline" / "results.json"), "--min-score", "precision_at_5=0.9"])
         assert result.exit_code == 2
         assert "FAIL" in result.output
 

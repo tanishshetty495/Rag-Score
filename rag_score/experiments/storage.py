@@ -86,13 +86,12 @@ class ExperimentStore:
         """Initialize the store.
 
         Args:
-            base_path: Root directory for run storage. A ".rageval/runs"
-                subdirectory will be created under this path. Defaults to
+            base_path: Root directory for run storage. Defaults to
                 ".rageval/runs" relative to the current working directory.
         """
         if base_path is None:
-            base_path = Path.cwd()
-        self.base_path = (Path(base_path) / ".rageval" / "runs").resolve()
+            base_path = Path.cwd() / ".rageval" / "runs"
+        self.base_path = Path(base_path).resolve()
         self.base_path.mkdir(parents=True, exist_ok=True)
 
     def _run_dir(self, run_id: str) -> Path:
