@@ -1434,6 +1434,13 @@ def runs_show(
     output_json: bool,
 ) -> None:
     """Show details of a tracked experiment run."""
+    # Validate run_id early to prevent path traversal and give clean errors
+    try:
+        from rag_score.experiments.storage import validate_run_id
+        validate_run_id(run_id)
+    except ValueError as e:
+        raise click.ClickException(str(e)) from None
+
     store = ExperimentStore(base_path=store_dir) if store_dir else ExperimentStore()
 
     try:

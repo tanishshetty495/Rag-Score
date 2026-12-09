@@ -7,12 +7,63 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import tempfile
 from pathlib import Path
 from typing import Any
 
 from rag_score.experiments.models import RunRecord
+
+
+def validate_run_id(run_id: str) -> str:
+    """Validate run ID is filesystem-safe and safe for path operations.
+
+    This validation prevents directory traversal, reserved names, and
+    other filesystem issues.
+
+    Args:
+        run_id: The run ID to validate.
+
+    Returns:
+        The validated run_id (unchanged if valid).
+
+    Raises:
+        ValueError: If the run_id is invalid.
+    """
+    if not run_id or not run_id.strip():
+        raise ValueError("run_id must be non-empty")
+
+    # Check for path separators
+    if "/" in run_id or "\\" in run_id:
+        raise ValueError("run_id must not contain path separators")
+
+    # Check for directory traversal
+    if ".." in run_id:
+        raise ValueError("run_id must not contain '..'")
+
+    # Check for Windows reserved names
+    reserved = {
+        "con", "prn", "aux", "nul",
+        "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9",
+        "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+    }
+    if run_id.lower() in reserved:
+        raise ValueError(f"run_id '{run_id}' is a reserved name")
+
+    # Check for colons (Windows)
+    if ":" in run_id:
+        raise ValueError("run_id must not contain ':'")
+
+    # Length cap
+    if len(run_id) > 100:
+        raise ValueError("run_id must not exceed 100 characters")
+
+    # Safe characters only
+    if not re.match(r"^[A-Za-z0-9._-]+$", run_id):
+        raise ValueError("run_id may only contain alphanumerics, underscore, hyphen, and dot")
+
+    return run_id
 
 
 class RunDirectoryExistsError(OSError):
@@ -45,14 +96,17 @@ class ExperimentStore:
 
     def _run_dir(self, run_id: str) -> Path:
         """Get the directory path for a run ID."""
+        validate_run_id(run_id)
         return self.base_path / run_id
 
     def _run_file(self, run_id: str) -> Path:
         """Get the run.json file path for a run ID."""
+        validate_run_id(run_id)
         return self._run_dir(run_id) / "run.json"
 
     def _results_file(self, run_id: str) -> Path:
         """Get the results.json file path for a run ID."""
+        validate_run_id(run_id)
         return self._run_dir(run_id) / "results.json"
 
     def _claim_run_directory(self, run_id: str) -> Path:

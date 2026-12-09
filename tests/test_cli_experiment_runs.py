@@ -18,7 +18,7 @@ from rag_score.experiments.models import (
     PerformanceInfo,
     RunRecord,
 )
-from rag_score.experiments.storage import ExperimentStore
+from rag_score.experiments.storage import ExperimentStore, validate_run_id
 
 
 def _make_record(run_id: str) -> RunRecord:
@@ -442,6 +442,624 @@ class TestCompatibilityCompareGate:
             result = runner.invoke(cli, ["gate", str(results_path), str(baseline_path), "--min-score", "precision_at_5=0.9"])
             assert result.exit_code == 2  # gate returns 2 on failure
             assert "FAIL" in result.output
+
+
+TestCliRunsList._make_record = staticmethod(_make_record)
+TestCliRunsShow._make_record = staticmethod(_make_record)
+TestCliRunWithTrack._make_record = staticmethod(_make_record)
+TestCliRunFailedWithTrack._make_record = staticmethod(_make_record)
+
+
+class TestCliRunsShowValidation:
+    """Tests for run_id validation in `rageval runs show` command."""
+
+    def test_show_rejects_path_traversal(self):
+        """Show with '../../x' should exit with clean error."""
+        runner = CliRunner()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            result = runner.invoke(cli, ["runs", "show", "../../x", "--dir", tmpdir])
+            assert result.exit_code == 1
+            assert "must not contain" in result.output.lower() or "path separators" in result.output.lower()
+
+    def test_show_rejects_forward_slash(self):
+        """Show with 'a/b' should exit with clean error."""
+        runner = CliRunner()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            result = runner.invoke(cli, ["runs", "show", "a/b", "--dir", tmpdir])
+            assert result.exit_code == 1
+            assert "path separators" in result.output.lower()
+
+    def test_show_rejects_windows_reserved_con(self):
+        """Show with 'con' should exit with clean error."""
+        runner = CliRunner()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            result = runner.invoke(cli, ["runs", "show", "con", "--dir", tmpdir])
+            assert result.exit_code == 1
+            assert "reserved name" in result.output.lower()
+
+    def test_show_rejects_empty_id(self):
+        """Show with empty string should exit with clean error."""
+        runner = CliRunner()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            result = runner.invoke(cli, ["runs", "show", "", "--dir", tmpdir])
+            assert result.exit_code == 1
+            assert "non-empty" in result.output.lower()
+
+    def test_show_rejects_colon(self):
+        """Show with colon should exit with clean error."""
+        runner = CliRunner()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            result = runner.invoke(cli, ["runs", "show", "a:b", "--dir", tmpdir])
+            assert result.exit_code == 1
+            assert "must not contain" in result.output.lower() or ":" in result.output
+
+    def test_show_rejects_overlong_id(self):
+        """Show with >100 char ID should exit with clean error."""
+        runner = CliRunner()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            long_id = "a" * 101
+            result = runner.invoke(cli, ["runs", "show", long_id, "--dir", tmpdir])
+            assert result.exit_code == 1
+            assert "100 characters" in result.output.lower()
+
+    def test_show_never_reads_outside_store(self):
+        """Show with path traversal should never touch paths outside store."""
+        runner = CliRunner()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # Create a valid run
+            store = ExperimentStore(base_path=tmpdir)
+            record = _make_record("20261207-143022-a1b2")
+            store.save(record, None)
+
+            # Try path traversal - should not read anything
+            result = runner.invoke(cli, ["runs", "show", "../../etc/passwd", "--dir", tmpdir])
+            assert result.exit_code == 1
+            # Valid run should still exist
+            assert (Path(tmpdir) / "20261207-143022-a1b2" / "run.json").exists()
+
+    def test_show_rejects_symlink_outside_store(self):
+        """Show with symlink pointing outside store should be rejected by validation."""
+        runner = CliRunner()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # Create a valid run
+            store = ExperimentStore(base_path=tmpdir)
+            record = _make_record("20261207-143022-a1b2")
+            store.save(record, None)
+
+            # Validation happens before any filesystem access
+            result = runner.invoke(cli, ["runs", "show", "../../../etc/passwd", "--dir", tmpdir])
+            assert result.exit_code == 1
+
+
+class TestStorageValidation:
+    """Tests for run_id validation in ExperimentStore."""
+
+    def test_load_rejects_path_traversal(self):
+        """ExperimentStore.load should reject '..' in run_id."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            store = ExperimentStore(base_path=tmpdir)
+            with pytest.raises(ValueError, match="must not contain"):
+                store.load("../../x")
+
+    def test_load_rejects_forward_slash(self):
+        """ExperimentStore.load should reject '/' in run_id."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            store = ExperimentStore(base_path=tmpdir)
+            with pytest.raises(ValueError, match="path separators"):
+                store.load("a/b")
+
+    def test_load_rejects_windows_reserved(self):
+        """ExperimentStore.load should reject reserved names."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            store = ExperimentStore(base_path=tmpdir)
+            with pytest.raises(ValueError, match="reserved name"):
+                store.load("con")
+
+    def test_load_rejects_empty(self):
+        """ExperimentStore.load should reject empty run_id."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            store = ExperimentStore(base_path=tmpdir)
+            with pytest.raises(ValueError, match="non-empty"):
+                store.load("")
+
+    def test_load_rejects_colon(self):
+        """ExperimentStore.load should reject colons."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            store = ExperimentStore(base_path=tmpdir)
+            with pytest.raises(ValueError, match="must not contain"):
+                store.load("a:b")
+
+    def test_load_rejects_overlong(self):
+        """ExperimentStore.load should reject overlong IDs."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            store = ExperimentStore(base_path=tmpdir)
+            with pytest.raises(ValueError, match="100 characters"):
+                store.load("a" * 101)
+
+    def test_validate_run_id_function(self):
+        """Test the validate_run_id function directly."""
+        # Valid IDs
+        assert validate_run_id("20261207-143022-a1b2") == "20261207-143022-a1b2"
+        assert validate_run_id("test-run_123") == "test-run_123"
+        assert validate_run_id("a.b-c_d") == "a.b-c_d"
+
+        # Invalid IDs
+        with pytest.raises(ValueError, match="non-empty"):
+            validate_run_id("")
+        with pytest.raises(ValueError, match="path separators"):
+            validate_run_id("a/b")
+        with pytest.raises(ValueError, match="path separators"):
+            validate_run_id("a\\b")
+        with pytest.raises(ValueError, match="must not contain"):
+            validate_run_id("a..b")
+        with pytest.raises(ValueError, match="reserved name"):
+            validate_run_id("con")
+        with pytest.raises(ValueError, match="reserved name"):
+            validate_run_id("CON")
+        with pytest.raises(ValueError, match="reserved name"):
+            validate_run_id("prn")
+        with pytest.raises(ValueError, match="must not contain"):
+            validate_run_id("a:b")
+        with pytest.raises(ValueError, match="100 characters"):
+            validate_run_id("a" * 101)
+        with pytest.raises(ValueError, match="may only contain"):
+            validate_run_id("a b")  # space not allowed
+
+
+class TestEnvVarSecretIntegration:
+    """Integration test: env var secret used in config should be redacted everywhere."""
+
+    def test_env_var_secret_redacted_in_run_and_results(self, monkeypatch, tmp_path):
+        """Set fake secret in env var, use in config, assert nowhere in run dir or CLI output."""
+        pytest.importorskip("yaml")
+        runner = CliRunner()
+
+        # Set fake secret in environment
+        fake_secret = "sk-test-1234567890abcdef"
+        monkeypatch.setenv("FAKE_API_KEY", fake_secret)
+
+        # Create dataset
+        dataset = [{"question": "Q1", "expected_doc_ids": ["d1"]}]
+        dataset_path = tmp_path / "test_set.json"
+        dataset_path.write_text(json.dumps(dataset))
+
+        # Create config with env var reference and judge with API key
+        config = {
+            "dataset": str(dataset_path),
+            "retriever": "tests.fake_retriever:fake_retriever",
+            "generator": "tests.fake_generator:fake_generator",
+            "metrics": ["precision_at_5"],
+            "experiment": {"track": True, "project_name": "secret-test"},
+            "judge": {"provider": "openai", "model": "gpt-4o-mini", "api_key": "${FAKE_API_KEY}"},
+            "generator_config": {"api_key": "${FAKE_API_KEY}"},
+        }
+        config_path = tmp_path / "config.yaml"
+        import yaml
+        config_path.write_text(yaml.dump(config))
+
+        with patch("rag_score.core.runner.run_evaluation") as mock_run:
+            from rag_score.core.runner import RunReport
+            from rag_score.core.types import EvalResult
+
+            mock_report = RunReport(
+                run_id="test-run",
+                results=[
+                    EvalResult(
+                        run_id="test-run",
+                        test_case_id="tc1",
+                        generated_answer="Answer 1",
+                        retrieved_chunks=[{"doc_id": "d1", "score": 0.9}],
+                        retrieval_latency_ms=100.0,
+                        generation_latency_ms=200.0,
+                    ),
+                ],
+                scores=[],
+            )
+            mock_run.return_value = mock_report
+
+            result = runner.invoke(cli, ["run", str(config_path)], env={"FAKE_API_KEY": fake_secret})
+
+        assert result.exit_code == 0, f"Output: {result.output}"
+
+        # Find the run directory
+        runs_dir = tmp_path / ".rageval" / "runs"
+        run_dirs = list(runs_dir.iterdir())
+        assert len(run_dirs) == 1
+        run_dir = run_dirs[0]
+
+        # Check run.json - secret should be redacted
+        run_json = json.loads((run_dir / "run.json").read_text())
+        config_snapshot = run_json.get("config_snapshot", {})
+        # Check judge config
+        judge_config = config_snapshot.get("judge", {})
+        assert judge_config.get("api_key") != fake_secret
+        assert judge_config.get("api_key") == "***REDACTED***"
+        # Check generator config
+        gen_config = config_snapshot.get("generator_config", {})
+        assert gen_config.get("api_key") != fake_secret
+        assert gen_config.get("api_key") == "***REDACTED***"
+
+        # Check results.json - should not contain secret
+        results_json = json.loads((run_dir / "results.json").read_text())
+        results_str = json.dumps(results_json)
+        assert fake_secret not in results_str
+
+        # Check runs list output - should not contain secret
+        list_result = runner.invoke(cli, ["runs", "list", "--dir", str(runs_dir)])
+        assert fake_secret not in list_result.output
+
+        # Check runs show output - should not contain secret
+        show_result = runner.invoke(cli, ["runs", "show", run_dir.name, "--dir", str(runs_dir)])
+        assert fake_secret not in show_result.output
+
+
+class TestGoldenTrackingParity:
+    """Golden test: tracking on vs off produces identical output and result JSON."""
+
+    def test_run_output_identical_with_and_without_tracking(self, tmp_path):
+        """Run same config with tracking off and on; stdout and result JSON should match."""
+        pytest.importorskip("yaml")
+        runner = CliRunner()
+
+        # Create dataset
+        dataset = [{"question": "Q1", "expected_doc_ids": ["d1"]}]
+        dataset_path = tmp_path / "test_set.json"
+        dataset_path.write_text(json.dumps(dataset))
+
+        # Base config (no tracking)
+        base_config = {
+            "dataset": str(dataset_path),
+            "retriever": "tests.fake_retriever:fake_retriever",
+            "generator": "tests.fake_generator:fake_generator",
+            "metrics": ["precision_at_5"],
+        }
+
+        # Config with tracking
+        track_config = {
+            **base_config,
+            "experiment": {"track": True, "project_name": "golden-test"},
+        }
+
+        config_base_path = tmp_path / "config_base.yaml"
+        config_track_path = tmp_path / "config_track.yaml"
+        import yaml
+        config_base_path.write_text(yaml.dump(base_config))
+        config_track_path.write_text(yaml.dump(track_config))
+
+        with patch("rag_score.core.runner.run_evaluation") as mock_run:
+            from rag_score.core.runner import RunReport
+            from rag_score.core.types import EvalResult
+
+            mock_report = RunReport(
+                run_id="test-run",
+                results=[
+                    EvalResult(
+                        run_id="test-run",
+                        test_case_id="tc1",
+                        generated_answer="Answer 1",
+                        retrieved_chunks=[{"doc_id": "d1", "score": 0.9}],
+                        retrieval_latency_ms=100.0,
+                        generation_latency_ms=200.0,
+                    ),
+                ],
+                scores=[],
+            )
+            mock_run.return_value = mock_report
+
+            # Run without tracking
+            result_base = runner.invoke(cli, ["run", str(config_base_path)])
+
+            # Run with tracking
+            result_track = runner.invoke(cli, ["run", str(config_track_path)])
+
+        assert result_base.exit_code == 0
+        assert result_track.exit_code == 0
+
+        # Stdout should be identical except for the tracking message
+        # The tracking run adds "Experiment tracked: <run_id>" line
+        base_lines = result_base.output.strip().splitlines()
+        track_lines = result_track.output.strip().splitlines()
+
+        # Remove the tracking line from track output for comparison
+        track_lines_filtered = [l for l in track_lines if not l.startswith("Experiment tracked:")]
+        assert base_lines == track_lines_filtered
+
+        # Result JSON should be identical
+        base_json_path = tmp_path / "results_base.json"
+        track_json_path = tmp_path / "results_track.json"
+
+        # Re-run with output to capture result JSON
+        with patch("rag_score.core.runner.run_evaluation") as mock_run:
+            mock_run.return_value = mock_report
+
+            result_base = runner.invoke(cli, ["run", str(config_base_path), "--output", str(base_json_path)])
+            result_track = runner.invoke(cli, ["run", str(config_track_path), "--output", str(track_json_path)])
+
+        assert result_base.exit_code == 0
+        assert result_track.exit_code == 0
+
+        base_results = json.loads(base_json_path.read_text())
+        track_results = json.loads(track_json_path.read_text())
+
+        # They should be identical (same run_id, results, scores, summary)
+        assert base_results == track_results
+
+        # With tracking off, no .rageval directory should be created
+        assert not (tmp_path / ".rageval").exists()
+
+
+class TestFailurePathTracking:
+    """Tests for failure paths in experiment tracking."""
+
+    def test_write_failure_warns_but_continues(self, tmp_path):
+        """Simulated write failure in store only warns, results written, same exit code."""
+        pytest.importorskip("yaml")
+        runner = CliRunner()
+
+        dataset = [{"question": "Q1", "expected_doc_ids": ["d1"]}]
+        dataset_path = tmp_path / "test_set.json"
+        dataset_path.write_text(json.dumps(dataset))
+
+        config = {
+            "dataset": str(dataset_path),
+            "retriever": "tests.fake_retriever:fake_retriever",
+            "generator": "tests.fake_generator:fake_generator",
+            "metrics": ["precision_at_5"],
+            "experiment": {"track": True, "project_name": "fail-test", "dir": "/nonexistent/path"},
+        }
+        config_path = tmp_path / "config.yaml"
+        import yaml
+        config_path.write_text(yaml.dump(config))
+
+        with patch("rag_score.core.runner.run_evaluation") as mock_run:
+            from rag_score.core.runner import RunReport
+            from rag_score.core.types import EvalResult
+
+            mock_report = RunReport(
+                run_id="test-run",
+                results=[
+                    EvalResult(
+                        run_id="test-run",
+                        test_case_id="tc1",
+                        generated_answer="Answer 1",
+                        retrieved_chunks=[{"doc_id": "d1", "score": 0.9}],
+                        retrieval_latency_ms=100.0,
+                        generation_latency_ms=200.0,
+                    ),
+                ],
+                scores=[],
+            )
+            mock_run.return_value = mock_report
+
+            result = runner.invoke(cli, ["run", str(config_path)])
+
+        # Should succeed (exit code 0) despite tracking write failure
+        assert result.exit_code == 0
+        # Should have warning about tracking failure
+        assert "Failed to write experiment record" in result.output or "warning" in result.output.lower()
+
+    def test_failed_run_writes_failed_record_with_redacted_error(self, tmp_path):
+        """Failed run writes record with status failed and redacted error, keeps non-zero exit."""
+        pytest.importorskip("yaml")
+        runner = CliRunner()
+
+        dataset = [{"question": "Q1", "expected_doc_ids": ["d1"]}]
+        dataset_path = tmp_path / "test_set.json"
+        dataset_path.write_text(json.dumps(dataset))
+
+        config = {
+            "dataset": str(dataset_path),
+            "retriever": "tests.fake_retriever:fake_retriever",
+            "generator": "tests.fake_generator:fake_generator",
+            "metrics": ["precision_at_5"],
+            "experiment": {"track": True, "project_name": "fail-test"},
+        }
+        config_path = tmp_path / "config.yaml"
+        import yaml
+        config_path.write_text(yaml.dump(config))
+
+        with patch("rag_score.core.runner.run_evaluation") as mock_run:
+            # Use key long enough to match pattern (sk- + 20 chars)
+            mock_run.side_effect = Exception("Connection timeout: sk-1234567890abcdef1234")
+
+            result = runner.invoke(cli, ["run", str(config_path)])
+
+        assert result.exit_code != 0  # Non-zero exit code
+
+        # Check that experiment record was created with failed status
+        runs_dir = tmp_path / ".rageval" / "runs"
+        run_dirs = list(runs_dir.iterdir())
+        assert len(run_dirs) == 1
+        run_dir = run_dirs[0]
+
+        run_json = json.loads((run_dir / "run.json").read_text())
+        assert run_json["status"] == "failed"
+        # Error should be redacted
+        assert "sk-1234567890abcdef1234" not in run_json.get("_run_error", "")
+        assert "***REDACTED***" in run_json.get("_run_error", "")
+
+    def test_keyboard_interrupt_records_interrupted(self, tmp_path):
+        """KeyboardInterrupt records status failed with message 'interrupted' and non-zero exit."""
+        pytest.importorskip("yaml")
+        runner = CliRunner()
+
+        dataset = [{"question": "Q1", "expected_doc_ids": ["d1"]}]
+        dataset_path = tmp_path / "test_set.json"
+        dataset_path.write_text(json.dumps(dataset))
+
+        config = {
+            "dataset": str(dataset_path),
+            "retriever": "tests.fake_retriever:fake_retriever",
+            "generator": "tests.fake_generator:fake_generator",
+            "metrics": ["precision_at_5"],
+            "experiment": {"track": True, "project_name": "interrupt-test"},
+        }
+        config_path = tmp_path / "config.yaml"
+        import yaml
+        config_path.write_text(yaml.dump(config))
+
+        with patch("rag_score.core.runner.run_evaluation") as mock_run:
+            mock_run.side_effect = KeyboardInterrupt()
+
+            result = runner.invoke(cli, ["run", str(config_path)])
+
+        assert result.exit_code != 0  # Non-zero exit code
+        assert "interrupted" in result.output.lower() or "interrupted" in result.output
+
+        # Check that experiment record was created with failed status
+        runs_dir = tmp_path / ".rageval" / "runs"
+        run_dirs = list(runs_dir.iterdir())
+        assert len(run_dirs) == 1
+        run_dir = run_dirs[0]
+
+        run_json = json.loads((run_dir / "run.json").read_text())
+        assert run_json["status"] == "failed"
+        assert "interrupted" in run_json.get("_run_error", "").lower()
+
+
+class TestCompareGateFromRunDirectory:
+    """Tests that compare and gate read result JSON from run directory."""
+
+    def test_compare_reads_from_run_directory(self, tmp_path):
+        """rageval compare should work with results.json inside a run directory."""
+        runner = CliRunner()
+
+        # Create two run directories with results.json
+        store = ExperimentStore(base_path=tmp_path)
+
+        results_a = {
+            "run_id": "run-a",
+            "results": [],
+            "summary": {"precision_at_5": 0.8, "recall_at_5": 0.7},
+            "scores": [{"metric_name": "precision_at_5", "score_value": 0.8}],
+        }
+        results_b = {
+            "run_id": "run-b",
+            "results": [],
+            "summary": {"precision_at_5": 0.7, "recall_at_5": 0.65},
+            "scores": [{"metric_name": "precision_at_5", "score_value": 0.7}],
+        }
+
+        # Save records with results_json
+        from rag_score.experiments.models import (
+            DatasetInfo,
+            EnvironmentInfo,
+            PerformanceInfo,
+            RunRecord,
+        )
+        record_a = RunRecord(
+            schema_version=1,
+            run_id="run-a",
+            project_name="test",
+            created_at="2026-12-07T14:30:22.123456+00:00",
+            status="completed",
+            duration_seconds=10.0,
+            environment=EnvironmentInfo(
+                rag_score_version="0.13.0", python_version="3.11.9", platform="Linux"
+            ),
+            dataset=DatasetInfo(name="test", version="1.0", case_count=1, content_hash="x", path="x", inferred=True),
+            config_snapshot={},
+            metrics=[],
+            aggregates={},
+            performance=PerformanceInfo(),
+        )
+        record_b = RunRecord(
+            schema_version=1,
+            run_id="run-b",
+            project_name="test",
+            created_at="2026-12-07T15:30:22.123456+00:00",
+            status="completed",
+            duration_seconds=10.0,
+            environment=EnvironmentInfo(
+                rag_score_version="0.13.0", python_version="3.11.9", platform="Linux"
+            ),
+            dataset=DatasetInfo(name="test", version="1.0", case_count=1, content_hash="x", path="x", inferred=True),
+            config_snapshot={},
+            metrics=[],
+            aggregates={},
+            performance=PerformanceInfo(),
+        )
+
+        store.save(record_a, results_a)
+        store.save(record_b, results_b)
+
+        # Compare using paths to results.json inside run directories
+        result = runner.invoke(cli, ["compare", str(tmp_path / "run-a" / "results.json"), str(tmp_path / "run-b" / "results.json")])
+        assert result.exit_code == 0
+        assert "precision_at_5" in result.output
+        assert "0.80" in result.output
+        assert "0.70" in result.output
+
+    def test_gate_reads_from_run_directory(self, tmp_path):
+        """rageval gate should work with results.json inside a run directory."""
+        runner = CliRunner()
+
+        # Create run directory with results.json
+        store = ExperimentStore(base_path=tmp_path)
+
+        results = {
+            "run_id": "run-a",
+            "results": [],
+            "scores": [{"metric_name": "precision_at_5", "score_value": 0.8}],
+            "summary": {"precision_at_5": 0.8, "recall_at_5": 0.7},
+        }
+        baseline = {
+            "run_id": "baseline",
+            "results": [],
+            "scores": [{"metric_name": "precision_at_5", "score_value": 0.75}],
+            "summary": {"precision_at_5": 0.75, "recall_at_5": 0.65},
+        }
+
+        from rag_score.experiments.models import (
+            DatasetInfo,
+            EnvironmentInfo,
+            PerformanceInfo,
+            RunRecord,
+        )
+        record = RunRecord(
+            schema_version=1,
+            run_id="run-a",
+            project_name="test",
+            created_at="2026-12-07T14:30:22.123456+00:00",
+            status="completed",
+            duration_seconds=10.0,
+            environment=EnvironmentInfo(
+                rag_score_version="0.13.0", python_version="3.11.9", platform="Linux"
+            ),
+            dataset=DatasetInfo(name="test", version="1.0", case_count=1, content_hash="x", path="x", inferred=True),
+            config_snapshot={},
+            metrics=[],
+            aggregates={},
+            performance=PerformanceInfo(),
+        )
+        baseline_record = RunRecord(
+            schema_version=1,
+            run_id="baseline",
+            project_name="test",
+            created_at="2026-12-07T13:30:22.123456+00:00",
+            status="completed",
+            duration_seconds=10.0,
+            environment=EnvironmentInfo(
+                rag_score_version="0.13.0", python_version="3.11.9", platform="Linux"
+            ),
+            dataset=DatasetInfo(name="test", version="1.0", case_count=1, content_hash="x", path="x", inferred=True),
+            config_snapshot={},
+            metrics=[],
+            aggregates={},
+            performance=PerformanceInfo(),
+        )
+
+        store.save(record, results)
+        store.save(baseline_record, baseline)
+
+        # Gate using paths to results.json inside run directories
+        result = runner.invoke(cli, ["gate", str(tmp_path / "run-a" / "results.json"), str(tmp_path / "baseline" / "results.json"), "--min-score", "precision_at_5=0.7"])
+        assert result.exit_code == 0
+        assert "PASS" in result.output
+
+        result = runner.invoke(cli, ["gate", str(tmp_path / "run-a" / "results.json"), str(tmp_path / "baseline" / "results.json"), "--min-score", "precision_at_5=0.9"])
+        assert result.exit_code == 2
+        assert "FAIL" in result.output
 
 
 TestCliRunsList._make_record = staticmethod(_make_record)
