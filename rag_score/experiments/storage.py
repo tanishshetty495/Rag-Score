@@ -15,6 +15,9 @@ from typing import Any
 
 from rag_score.experiments.models import RunRecord
 
+# Per-case scores filename inside run directory
+PER_CASE_SCORES_FILENAME = "per_case_scores.json"
+
 
 def validate_run_id(run_id: str) -> str:
     """Validate run ID is filesystem-safe and safe for path operations.
@@ -163,13 +166,20 @@ class ExperimentStore:
                 pass
             raise
 
-    def save(self, record: RunRecord, results_json: dict[str, Any] | None = None) -> Path:
+    def save(
+        self,
+        record: RunRecord,
+        results_json: dict[str, Any] | None = None,
+        per_case_scores: dict[str, dict[str, float]] | None = None,
+    ) -> Path:
         """Save a run record atomically.
 
         Args:
             record: The RunRecord to save.
             results_json: Optional original results JSON to store alongside
                 for compatibility with `rageval compare` and `rageval gate`.
+            per_case_scores: Optional per-case scores mapping case_id -> {metric_name: score}
+                for paired comparison. Written to per_case_scores.json.
 
         Returns:
             The path to the created run directory.
@@ -192,6 +202,13 @@ class ExperimentStore:
                     results_json,
                 )
 
+            # Write per_case_scores.json if provided
+            if per_case_scores is not None:
+                self._write_json_atomic(
+                    self._per_case_scores_file(record.run_id),
+                    per_case_scores,
+                )
+
             return run_dir
         except Exception:
             # Clean up on any failure - remove the entire run directory
@@ -200,6 +217,11 @@ class ExperimentStore:
             except OSError:
                 pass
             raise
+
+    def _per_case_scores_file(self, run_id: str) -> Path:
+        """Get the per_case_scores.json file path for a run ID."""
+        validate_run_id(run_id)
+        return self._run_dir(run_id) / PER_CASE_SCORES_FILENAME
 
     def load(self, run_id: str) -> RunRecord:
         """Load a run record by ID.
