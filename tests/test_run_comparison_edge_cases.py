@@ -384,11 +384,18 @@ class TestEdgeCases:
             m = result.metrics[0]
             assert m.paired is False
             assert m.unpaired is True
-            assert m.p_value is not None  # Welch should produce p-value
-            assert "Pairing not assumed" in (m.note or "")
-            assert "dataset content hashes differ" in (m.note or "")
             # Welch p-value should NOT be in Holm family (p_adjusted should be None)
             assert m.p_adjusted is None
+            # Welch p-value and note depend on SciPy availability
+            import importlib.util
+            if importlib.util.find_spec("scipy") is None:
+                assert m.p_value is None
+                assert "Welch unavailable" in (m.note or "") or "scipy" in (m.note or "").lower()
+            else:
+                assert m.p_value is not None
+                assert "Unpaired Welch" in (m.note or "")
+                assert "Pairing not assumed" in (m.note or "")
+                assert "dataset content hashes differ" in (m.note or "")
 
     def test_partially_overlapping_case_ids(self) -> None:
         """Partially overlapping case IDs -> matched and unmatched counts accurate."""

@@ -456,11 +456,17 @@ class TestWelchFallback:
             m = result.metrics[0]
             assert m.paired is False
             assert m.unpaired is True
-            assert m.p_value is not None  # Welch should produce a p-value
-            assert "Unpaired Welch" in (m.note or "")
-            assert "assumes independent samples" in (m.note or "")
             # Should be excluded from Holm family -> p_adjusted should be None
             assert m.p_adjusted is None
+            # Welch p-value and note depend on SciPy availability
+            import importlib.util
+            if importlib.util.find_spec("scipy") is None:
+                assert m.p_value is None
+                assert "Welch unavailable" in (m.note or "") or "scipy" in (m.note or "").lower()
+            else:
+                assert m.p_value is not None
+                assert "Unpaired Welch" in (m.note or "")
+                assert "assumes independent samples" in (m.note or "")
 
 
 class TestSelfComparison:
