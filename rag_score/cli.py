@@ -59,6 +59,9 @@ from rag_score.experiments import (
     ExperimentStore,
     RunDirectoryExistsError,
     build_run_record,
+    compare_runs,
+    format_comparison_table,
+    validate_run_id,
 )
 from rag_score.export.sqlite_export import export_to_sqlite
 from rag_score.judges.base import LLMJudge
@@ -525,7 +528,22 @@ def run(config_path: str) -> None:
                 "results": [r.model_dump(mode="json") for r in report.results],
                 "scores": [s.model_dump(mode="json") for s in report.scores],
             }
-            experiment_store.save(record, results_json)
+
+            # Build per-case scores for paired comparison
+            # MetricScore has evaluation_id, need to map to test_case_id via EvalResult
+            eval_id_to_case_id: dict[str, str] = {
+                r.evaluation_id: r.test_case_id for r in report.results
+            }
+            per_case_scores: dict[str, dict[str, float]] = {}
+            for score in report.scores:
+                case_id = eval_id_to_case_id.get(score.evaluation_id)
+                if case_id is None:
+                    continue
+                if case_id not in per_case_scores:
+                    per_case_scores[case_id] = {}
+                per_case_scores[case_id][score.metric_name] = score.score_value
+
+            experiment_store.save(record, results_json, per_case_scores)
             click.echo(f"\nExperiment tracked: {record.run_id}")
         except RunDirectoryExistsError:
             click.echo(f"Warning: Experiment run ID collision: {record.run_id}", err=True)
@@ -1539,6 +1557,200 @@ def runs_show(
     if len(config_str) > 2000:
         config_str = config_str[:2000] + "\n... [truncated]"
     click.echo(config_str)
+
+
+@runs_group.command(name="compare")
+@click.argument("run_a")
+@click.argument("run_b")
+@click.option(
+    "--dir", "store_dir", type=click.Path(file_okay=False), help="Experiment store directory."
+)
+@click.option(
+    "--json", "output_json", is_flag=True, help="Output full comparison as JSON."
+)
+@click.option(
+    "--metric",
+    "-m",
+    "metrics_filter",
+    multiple=True,
+    help="Filter to specific metric names (repeatable).",
+)
+@click.option(
+    "--allow-different-datasets",
+    is_flag=True,
+    help="Proceed even if dataset content hashes differ.",
+)
+@click.option(
+    "--confidence",
+    default=0.95,
+    show_default=True,
+    help="Confidence level for bootstrap CI (default: 0.95).",
+)
+@click.option(
+    "--n-bootstrap",
+    default=10_000,
+    show_default=True,
+    help="Bootstrap resamples for CI (default: 10000).",
+)
+@click.option(
+    "--n-permutation",
+    default=10_000,
+    show_default=True,
+    help="Permutation test resamples for n > 20 (default: 10000).",
+)
+@click.option(
+    "--seed",
+    default=42,
+    show_default=True,
+    help="Random seed for reproducibility (default: 42).",
+)
+@click.option(
+    "--max-regression",
+    multiple=True,
+    help="Max allowed regression (delta B-A >= threshold). Format: metric=value (e.g., --max-regression faithfulness=-0.02). Repeatable.",
+)
+@click.option(
+    "--min-improvement",
+    multiple=True,
+    help="Min required improvement (delta B-A >= threshold). Format: metric=value (e.g., --min-improvement precision_at_5=0.02). Repeatable.",
+)
+@click.option(
+    "--require-significance",
+    is_flag=True,
+    help="Only count constraint violations if Holm-adjusted p < alpha.",
+)
+@click.option(
+    "--alpha",
+    default=0.05,
+    show_default=True,
+    help="Significance level for constraints (default: 0.05).",
+)
+@click.option(
+    "--output", "-o", type=click.Path(), help="Write markdown table to FILE instead of stdout."
+)
+def runs_compare(
+    run_a: str,
+    run_b: str,
+    store_dir: str | None,
+    output_json: bool,
+    metrics_filter: tuple[str, ...],
+    allow_different_datasets: bool,
+    confidence: float,
+    n_bootstrap: int,
+    n_permutation: int,
+    seed: int,
+    max_regression: tuple[str, ...],
+    min_improvement: tuple[str, ...],
+    require_significance: bool,
+    alpha: float,
+    output: str | None,
+) -> None:
+    """Compare two tracked experiment runs with statistical analysis.
+
+    RUN_A: Baseline run ID (from `rageval runs list`).
+    RUN_B: Candidate run ID (from `rageval runs list`).
+
+    Performs paired analysis when per-case scores are available,
+    falling back to aggregate-only comparison otherwise.
+    """
+    # Validate run IDs early (path traversal protection)
+    try:
+        validate_run_id(run_a)
+        validate_run_id(run_b)
+    except ValueError as e:
+        click.echo(f"Error: {e}", err=True)
+        sys.exit(2)
+
+    if run_a == run_b:
+        click.echo("Error: Cannot compare a run with itself", err=True)
+        sys.exit(2)
+
+    # Parse constraint dicts
+    max_reg_dict: dict[str, float] = {}
+    for item in max_regression:
+        try:
+            metric, value_str = item.split("=", 1)
+            max_reg_dict[metric] = float(value_str)
+        except ValueError:
+            click.echo(
+                f"Error: Invalid --max-regression format: '{item}'. Expected format: metric=value",
+                err=True,
+            )
+            sys.exit(2)
+
+    min_imp_dict: dict[str, float] = {}
+    for item in min_improvement:
+        try:
+            metric, value_str = item.split("=", 1)
+            min_imp_dict[metric] = float(value_str)
+        except ValueError:
+            click.echo(
+                f"Error: Invalid --min-improvement format: '{item}'. Expected format: metric=value",
+                err=True,
+            )
+            sys.exit(2)
+
+    # Ensure stdout can handle UTF-8
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+
+    # Initialize store
+    store = ExperimentStore(base_path=store_dir) if store_dir else ExperimentStore()
+
+    # Run comparison
+    try:
+        result = compare_runs(
+            run_a_id=run_a,
+            run_b_id=run_b,
+            store=store,
+            metrics_filter=list(metrics_filter) if metrics_filter else None,
+            allow_different_datasets=allow_different_datasets,
+            confidence=confidence,
+            n_bootstrap=n_bootstrap,
+            n_permutation=n_permutation,
+            seed=seed,
+            max_regression=max_reg_dict if max_reg_dict else None,
+            min_improvement=min_imp_dict if min_imp_dict else None,
+            require_significance=require_significance,
+            alpha=alpha,
+        )
+    except ValueError as e:
+        if output_json:
+            import json as _json
+            error_obj = {
+                "schema_version": 1,
+                "error": "comparison_error",
+                "message": str(e),
+            }
+            click.echo(_json.dumps(error_obj, separators=(",", ":"), allow_nan=False))
+        else:
+            click.echo(f"Error: {e}", err=True)
+        sys.exit(2)
+
+    # Output
+    if output_json:
+        click.echo(result.to_json_string())
+    else:
+        table = format_comparison_table(result)
+        if output:
+            try:
+                Path(output).write_text(table + "\n", encoding="utf-8")
+                click.echo(f"Comparison table written to {output}")
+            except OSError as e:
+                raise click.ClickException(f"Failed to write output file: {e}") from None
+        else:
+            click.echo(table)
+
+    # Exit codes for constraint checking
+    # 0 = constraints met, 1 = violated, 2 = invalid input/incompatible
+    if max_reg_dict or min_imp_dict:
+        if not result.compatible and result.compatibility_errors:
+            sys.exit(2)
+        if result.constraint_errors:
+            sys.exit(2)
+        if not result.constraints_passed:
+            sys.exit(1)
+        sys.exit(0)
 
 
 def main() -> None:

@@ -31,6 +31,19 @@ All notable changes to this project are documented here.
   - **Compatibility**: existing result JSON copied into run directory; `rageval compare` and `rageval gate` continue to work unchanged
   - Documentation: `docs/experiment-tracking.md` marked Experimental with sample run.json containing no real-looking secrets
   - All experiment tracking features marked **Experimental** (API may change without notice)
+- **Run comparison** (`rageval runs compare`) — statistical comparison of two tracked experiment runs:
+  - **Paired analysis** when per-case scores available (matching by case_id): mean Δ, relative Δ, bootstrap CI (percentile, 10,000 resamples, deterministic seed), Cohen's d_z (mean_diff / sample_std_diff with ddof=1), paired permutation test (exact for n≤20, Monte Carlo with +1 correction for n>20), counts improved/unchanged/worsened
+  - **Holm-Bonferroni correction** across quality metrics (step-down, monotonic, capped at 1.0); `--metric` filter changes the family
+  - **Unpaired fallback** (Welch's t-test, requires SciPy) when pairing impossible (different datasets with `--allow-different-datasets`, or no per-case scores); labeled UNPAIRED with assumptions
+  - **Compatibility checks**: dataset content hash (error, `--allow-different-datasets` to proceed), case count, metric names/parameters, rag-score version, judge model
+  - **Performance deltas**: latency mean/p50/p95, tokens, cost (missing = null, never zero)
+  - **Constraints for CI/CD**: `--max-regression metric=-0.02` (delta ≥ threshold, boundary inclusive), `--min-improvement metric=0.02`, `--require-significance` (Holm-adjusted p < alpha), exit codes: 0=pass, 1=fail, 2=invalid/incompatible
+  - **Minimum sample size heuristic**: warns if n_paired < 20
+  - **Read-only**: never modifies run directories (tested)
+  - **Output**: markdown table (paired/unpaired marked, constraints flagged) and `--json` with schema_version, deterministic keys, no NaN/Inf
+  - **Python API**: `compare_runs()` returning typed `ComparisonResult`
+  - Documentation: `docs/comparing-runs.md` marked Experimental
+  - All run comparison features marked **Experimental** (API may change without notice)
 
 ## [0.12.0] - 2026-10-06
 ### Added
